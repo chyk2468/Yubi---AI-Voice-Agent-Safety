@@ -1,0 +1,7 @@
+#!/bin/sh
+# Rule: no pushes after the Sunday 5:00 PM IST code freeze (2026-12-06 11:30 UTC).
+DEADLINE=1796556600
+if [ "$(date -u +%s)" -ge "$DEADLINE" ]; then
+  echo "pre-push: code freeze: the 5:00 PM IST deadline has passed" >&2
+  exit 1
+fi

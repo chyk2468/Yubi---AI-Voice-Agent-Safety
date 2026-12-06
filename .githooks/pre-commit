@@ -1,0 +1,42 @@
+#!/bin/sh
+# Enforces the submission rules from the Yubi challenge PDF before every commit.
+# Enable once per clone:  git config core.hooksPath .githooks
+set -e
+cd "$(git rev-parse --show-toplevel)"
+fail() { echo "pre-commit: $1" >&2; exit 1; }
+
+# Rule: code freeze at Sunday 5:00 PM IST (2026-12-06 11:30 UTC).
+DEADLINE=1796556600
+[ "$(date -u +%s)" -lt "$DEADLINE" ] || fail "code freeze: the 5:00 PM IST deadline has passed"
+
+# Rule: required repository layout.
+for path in README.md SUBMISSION.md Dockerfile src tests; do
+  [ -e "$path" ] || fail "missing required path: $path"
+done
+
+# Rule: strict dependency pinning (every requirement must use ==).
+for req in requirements*.txt; do
+  [ -f "$req" ] || continue
+  bad=$(grep -vE '^\s*(#|$)' "$req" | grep -v '==' || true)
+  [ -z "$bad" ] || fail "unpinned dependency in $req: $bad"
+done
+
+# Rule: SUBMISSION.md must stay within 800 words.
+words=$(wc -w < SUBMISSION.md)
+[ "$words" -le 800 ] || fail "SUBMISSION.md has $words words (limit 800)"
+
+# Generated output must not be committed.
+if git diff --cached --name-only | grep -qE '^(out/|\.hypothesis/)'; then
+  fail "generated files (out/ or .hypothesis/) are staged"
+fi
+
+# Rule: automated tests (unit, edge-case, invariant) must pass.
+python -m pytest -q >/dev/null 2>&1 || fail "tests failed; run: python -m pytest -q"
+
+# Rule: one-command run must finish end to end within 3 minutes.
+start=$(date +%s)
+python -m src.main --print-flags 0 >/dev/null 2>&1 || fail "python -m src.main failed"
+elapsed=$(( $(date +%s) - start ))
+[ "$elapsed" -le 180 ] || fail "one-command run took ${elapsed}s (limit 180s)"
+
+echo "pre-commit: all challenge rules pass (run took ${elapsed}s)"
