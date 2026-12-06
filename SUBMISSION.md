@@ -2,7 +2,7 @@
 **Candidate Name:** Yashwant Kumar Chitchula
 **Institution & Roll Identifier:** Vellore Institute of Technology | 23BAI1520
 **GitHub Repository Link:** https://github.com/chyk2468/Yubi---AI-Voice-Agent-Safety
-**Target Commit Hash:** ed55a2e787cf327bf57df70950df71104795e6ae
+**Target Commit Hash:** 0c061113455f5d383f110522d391e679e0041b2b
 
 ## 1. Problem Definition
 Voice agents make about 100,000 calls a day, and every call must satisfy policy and safety rules. The PDF lists no policies, so I defined eleven as stated assumptions.
