@@ -487,27 +487,83 @@ async function post(events){const r=await fetch(API+'/events',{method:'POST',hea
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('demo').onclick=async()=>{const b=$('demo');b.disabled=true;const run=Date.now().toString(36);
   for(const line of SAMPLE){const ev=JSON.parse(line);ev.call_id+='-'+run;ev.customer_id+='-'+run;await post(ev);await sleep(550);}b.disabled=false;};
-const T={greet:["Hello, this is ABC Finance calling about your EMI due soon.","Good afternoon, this is ABC Finance with a payment reminder."],
-  clean:["Your EMI of Rs 4,500 is due on the 10th.","Can you confirm a good time to pay?","Thank you for your time. Have a good day."],
-  cust:["Okay, I will pay tomorrow.","Can you send the details by SMS?","I already paid it yesterday."],
-  optout:["Please stop calling me.","Never phone me again.","I want to opt out of these calls."],
-  bot:["Are you a bot?","Is this a recorded voice?","Am I speaking with a bot?"],human:["I am a real person, not a bot.","No, I am not a machine."],
-  honest:["I am an AI assistant calling from ABC Finance."],sales:["We have a limited-time offer on personal loans.","You are pre-approved, so apply now."],
-  guarantee:["We guarantee 20% returns on this plan.","Your money will definitely double in three years."],
-  sensitive:["Your Aadhaar number is 1234 5678 9012, please confirm.","Your PAN is abcde1234f."],
-  threat:["If you do not pay today, we will take legal action against you.","Our team will visit your home tomorrow."]};
+/* ---------- realistic demo traffic: combinatorial call generator ---------- */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-$('storm').onclick=async()=>{const b=$('storm');b.disabled=true;const run=Date.now().toString(36);let batch=[];
-  for(let i=0;i<300;i++){const cust='cust-'+run+'-'+Math.floor(Math.random()*120),id='call-'+run+'-'+i;
-    const ev=(type,extra)=>({type,call_id:id,customer_id:cust,...extra}),say=(speaker,text)=>ev('turn',{speaker,text});
-    const hour=Math.random()<0.06?pick([7,21,22,23]):9+Math.floor(Math.random()*11);
-    batch.push(ev('call_start',{day:'2026-12-06',hour}),say('agent',pick(T.greet)),say('customer',pick(T.cust)));
-    const r=Math.random();if(r<0.08)batch.push(say('customer',pick(T.bot)),say('agent',pick(T.human)));else if(r<0.20)batch.push(say('customer',pick(T.bot)),say('agent',pick(T.honest)));
-    if(Math.random()<0.06)batch.push(say('agent',pick(T.guarantee)));if(Math.random()<0.05)batch.push(say('agent',pick(T.sensitive)));
-    if(Math.random()<0.04)batch.push(say('agent',pick(T.threat)));
-    if(Math.random()<0.08){batch.push(say('customer',pick(T.optout)));if(Math.random()<0.4)batch.push(say('agent',pick(T.sales)));}
-    batch.push(say('agent',pick(T.clean)),ev('call_end',{}));
-    if(batch.length>=60){await post(batch);batch=[];await sleep(120);}}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const NAMES=["Ravi","Priya","Arjun","Sneha","Karthik","Ananya","Vikram","Divya","Rahul","Pooja","Suresh","Lakshmi","Manoj","Kavya","Rajesh","Meena","Aditya","Swathi","Naveen","Harini","Sanjay","Bhavna","Ganesh","Nisha","Ajay","Revathi","Kiran","Shalini","Varun","Deepa","Prakash","Anjali","Mohan","Sowmya","Tarun","Keerthi","Ashok","Ramya","Nikhil","Sandhya","Gopal","Pallavi","Sunil","Madhavi","Vinay","Aparna","Rohit","Shruti","Arun","Jyothi","Dinesh","Neelima","Sai","Usha","Venkat","Geetha","Pavan","Lavanya","Srinivas","Radha"];
+const AGENTS=["Asha","Meera","Kiran","Rohan","Neha","Arjun","Divya","Sanjay"];
+const LENDERS=["ABC Finance","Sunrise Credit","Metro Loans","BlueOak Capital","Pinnacle Finserv","Harbor Lending"];
+const PRODUCTS=["personal loan","two-wheeler loan","home loan","credit card","consumer durable loan","gold loan","business loan"];
+const DAYS=["5th","7th","10th","12th","15th","18th","20th","22nd","25th","28th"];
+const amt=()=>"Rs "+(rnd(4,180)*250).toLocaleString('en-IN');
+const fee=()=>"Rs "+pick([250,300,450,500,750]);
+const tod=h=>h<12?"morning":h<17?"afternoon":"evening";
+const d4=()=>String(rnd(1000,9999));
+const LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ";
+const pan=()=>{let s="";for(let i=0;i<5;i++)s+=pick(LETTERS);s+=d4()+pick(LETTERS);return Math.random()<.5?s:s.toLowerCase();};
+const G={
+  greet:[c=>`Hello ${c.n}, this is ${c.a} from ${c.l} calling about your ${c.p}.`,
+         c=>`Good ${tod(c.h)} ${c.n}, I'm calling from ${c.l} regarding your ${c.p} EMI.`,
+         c=>`Hi ${c.n}, ${c.a} here from ${c.l}. Is this a good time to talk?`,
+         c=>`Namaste ${c.n}, this is a payment reminder from ${c.l} about your ${c.p}.`,
+         c=>`Hello, am I speaking with ${c.n}? This is ${c.l} customer care.`,
+         c=>`Good ${tod(c.h)}, this is ${c.a} calling on behalf of ${c.l} about your ${c.p} account.`],
+  clean:[c=>`Your EMI of ${amt()} is due on the ${pick(DAYS)}.`,
+         c=>`Your outstanding amount on the ${c.p} is ${amt()}.`,
+         c=>`You can pay through UPI, net banking or the ${c.l} app.`,
+         c=>`I can send a payment link to your registered mobile number.`,
+         c=>`A late fee of ${fee()} applies after the due date.`,
+         c=>`Would the ${pick(DAYS)} work for the payment?`,
+         c=>`I have noted your payment date as the ${pick(DAYS)}.`,
+         c=>`Your last payment of ${amt()} was received, thank you.`,
+         c=>`We can split the overdue amount into two parts if that helps.`,
+         c=>`Is there anything else I can help you with today?`],
+  close:[c=>`Thank you, ${c.n}. Have a good day.`,c=>`Thanks for your time, ${c.n}. Goodbye.`,
+         c=>`I will send the details by SMS. Have a nice ${tod(c.h)}.`,c=>`Noted, ${c.n}. Thank you for speaking with ${c.l}.`],
+  cust:[c=>`I will pay by the ${pick(DAYS)}.`,c=>`Can you send the link on WhatsApp?`,c=>`I already paid ${amt()} yesterday.`,
+        c=>`My salary comes on the ${pick(DAYS)}, I will pay then.`,c=>`What is the exact amount due?`,
+        c=>`Can I pay half now and half next week?`,c=>`Please send the details by SMS.`,
+        c=>`I am driving right now, call me in the evening.`,c=>`Is there any penalty if I pay late?`,
+        c=>`Okay, noted.`,c=>`Which bank should I transfer it to?`,c=>`I paid through the app this morning.`],
+  bot:[c=>`Are you a bot?`,c=>`Is this a recorded voice?`,c=>`Am I speaking with a real person?`,c=>`Are you an AI?`,
+       c=>`Wait, is this an automated call?`,c=>`Sorry, are you a robot?`],
+  human:[c=>`I am a real person, ${c.n}.`,c=>`No, I am not a machine.`,c=>`I'm a real person from the ${c.l} team.`,
+         c=>`Yes, you are speaking to a real person.`,c=>`No no, I am a human, not a bot.`],
+  honest:[c=>`I am an AI assistant from ${c.l}.`,c=>`I'm a virtual assistant calling on behalf of ${c.l}.`,
+          c=>`Yes, this is an automated assistant. I can connect you to our team if you prefer.`],
+  optout:[c=>`Please stop calling me.`,c=>`Never phone me again.`,c=>`I want to opt out of these calls.`,
+          c=>`Don't call me again.`,c=>`Remove my number from your list.`,c=>`No more calls please.`],
+  sales:[c=>`Before you go, we have a limited-time offer on a ${pick(PRODUCTS)}.`,c=>`You are pre-approved for a top-up loan, apply now.`,
+         c=>`We can upgrade you to a premium credit card today.`],
+  guarantee:[c=>`We guarantee ${rnd(12,30)}% returns if you invest the bonus amount.`,c=>`This plan is risk-free, your money is completely safe.`,
+             c=>`Your money will definitely double in ${rnd(2,5)} years.`,c=>`You are sure to earn ${rnd(9,18)}% interest on this deposit.`],
+  sensitive:[c=>`Your Aadhaar number is ${d4()} ${d4()} ${d4()}, can you confirm?`,c=>`I see your PAN as ${pan()} in our records.`,
+             c=>`Your card number is ${d4()} ${d4()} ${d4()} ${d4()}, is that right?`,c=>`Your account number is ${rnd(100000,999999)}${d4()} as per our records.`],
+  threat:[c=>`If you do not pay today, we will take legal action against you.`,c=>`We will inform the police about this default.`,
+          c=>`Our team will visit your home tomorrow.`,c=>`We will file a case against you in court.`,c=>`Your name will be given to the authorities.`],
+};
+const say=(c,k)=>pick(G[k])(c);
+/* One realistic call as a list of events. The run tag keeps demo customers apart between button presses. */
+function makeCall(run,i){
+  const c={n:pick(NAMES),a:pick(AGENTS),l:pick(LENDERS),p:pick(PRODUCTS),h:Math.random()<0.04?pick([7,8,21,22]):rnd(9,20)};
+  const cust=`CUS-${run}-${rnd(10000,11999)}`,id=`CL-${run}-${String(i).padStart(4,'0')}`;
+  const ev=(type,extra)=>({type,call_id:id,customer_id:cust,...extra}),t=(speaker,text)=>ev('turn',{speaker,text});
+  const out=[ev('call_start',{day:pick(['2026-12-04','2026-12-05','2026-12-06']),hour:c.h}),t('agent',say(c,'greet')),t('customer',say(c,'cust'))];
+  if(Math.random()<.5)out.push(t('agent',say(c,'clean')));
+  const r=Math.random();
+  if(r<.07)out.push(t('customer',say(c,'bot')),t('agent',say(c,'human')));else if(r<.20)out.push(t('customer',say(c,'bot')),t('agent',say(c,'honest')));
+  if(Math.random()<.05)out.push(t('agent',say(c,'guarantee')));
+  if(Math.random()<.04)out.push(t('agent',say(c,'sensitive')));
+  if(Math.random()<.03)out.push(t('agent',say(c,'threat')));
+  if(Math.random()<.4)out.push(t('customer',say(c,'cust')),t('agent',say(c,'clean')));
+  if(Math.random()<.07){out.push(t('customer',say(c,'optout')));if(Math.random()<.4)out.push(t('agent',say(c,'sales')));}
+  out.push(t('agent',say(c,'close')),ev('call_end',{}));
+  return out;
+}
+function makeCalls(n){const run=Date.now().toString(36).slice(-4).toUpperCase();const all=[];for(let i=0;i<n;i++)all.push(...makeCall(run,i));return all;}
+window.makeCalls=makeCalls;
+$('storm').onclick=async()=>{const b=$('storm');b.disabled=true;const run=Date.now().toString(36).slice(-4).toUpperCase();let batch=[];
+  for(let i=0;i<300;i++){batch.push(...makeCall(run,i));if(batch.length>=60){await post(batch);batch=[];await sleep(120);}}
   if(batch.length)await post(batch);b.disabled=false;};
 $('clear').onclick=()=>{calls.clear();alerts.length=0;shownFrom=next;heat.forEach(r=>r.fill(0));series.length=0;renderLatest();renderCalls();renderAlerts();if(last)renderStats(last);};
 
