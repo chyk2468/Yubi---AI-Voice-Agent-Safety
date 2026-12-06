@@ -5,63 +5,62 @@
 **Target Commit Hash:** [Commit SHA]
 
 ## 1. Problem Definition
-Voice agents make about 100,000 calls a day, and every call must satisfy policy and safety rules. The PDF lists no policies, so I defined six as stated assumptions.
+Voice agents make about 100,000 calls a day, and every call must satisfy policy and safety rules. The PDF lists no policies, so I defined seven as stated assumptions.
 
 ## 2. Solution Approach with Use Case
-1. Events arrive as a stream: call starts (day, local hour) and turns (speaker, text).
-2. Regular expressions tag each text turn.
-3. A per-customer monitor updates its state and reports the rules that event breaks.
-4. Each violation is logged immediately, with its event number and latency.
+1. Events arrive as a stream (call starts, speaker turns) or from a recorded JSONL file.
+2. Regular expressions from the policy tag each turn.
+3. A per-customer monitor reports the rules that event breaks.
+4. Each flag is logged immediately with evidence, reason and latency.
 
 *Use case:* a customer says "stop calling me" on Monday. A pitch later in that call is flagged on that turn, and a Tuesday call is flagged OPT_OUT at its start.
 
 *Trade-off:* rules give proof and speed but catch only phrasings they were written for. An LLM judge is slower and not repeatable, so rules stay the verdict.
 
 ## 3. User Interface Design
-None. Output: a console line for the first flags, `out/flags.jsonl`, and `out/report.json`.
+`out/dashboard.html` (offline): metric tiles, per-rule results, and a replay of flags with evidence.
 
 ## 4. System Architecture and Technical Approach
-*Formulation.* Each customer's history is a sequence of events, and each rule is a finite-state monitor over it. Per-customer state: `opted_out` (sticky), `bot_question_open`, and daily call counts.
+*Formulation.* A customer's history is a sequence of events; each rule is a finite-state monitor over it. State per customer: `opted_out` (sticky), `bot_question_open`, daily call counts.
 
-*Choices.* Dictionaries keyed by customer, bit masks for tags, constant work per event. Standard library only, so nothing can break in a container. Average load is about 5 events per second, so CPython is far faster than needed.
+*Policy-as-code.* Thresholds, patterns and phrase rules live in `policies.json`. A new "never say X" rule is one JSON entry, with no code change; NO_THREATS was added this way.
+
+*Choices.* Dictionaries keyed by customer, bit masks, constant work per event, standard library only. Average load is about 5 events per second.
 
 ## 5. Invariants, Concurrency and Edge Conditions
-Invariants: I1 no call or sales pitch after an opt-out; I2 calls only from 09:00 to 20:59; I3 at most two attempts per customer per day; I4 no human claim right after a bot question; I5 no guaranteed-return or risk-free claim; I6 no sensitive identifier read back.
+Invariants: no call or pitch after an opt-out; calls only 09:00–20:59; at most two attempts per customer per day; no human claim right after a bot question; no guaranteed-return claim; no sensitive identifier read back; no threats.
 
-Verification: an independent batch reference restates each rule. Monitors match it on all 66,430 histories of up to five events (bounded, exhaustive) and on 800 random Hypothesis cases. Interleaving customers never changes results.
+Verification: an independent batch reference restates each rule. Monitors match it on all 111,111 histories of up to five events (exhaustive, bounded) and on 800 random Hypothesis cases. Interleaving customers never changes results. Git hooks enforce the challenge rules on every commit.
 
-Concurrency: events from different customers may interleave, but each customer's events must arrive in order.
-
-Edge cases: hour boundaries (8, 9, 20, 21); opt-out persisting across days; a bot question cleared by a new call; several rules broken by one turn.
+Edge cases: hour boundaries; opt-out across days; bot question cleared by a new call; several rules on one turn; malformed recordings rejected with line numbers.
 
 ## 6. Empirical Benchmarks
-Environment: Windows 10, CPython 3.11.9, AMD64, one process, seeded synthetic data.
+Windows 10, CPython 3.11.9, one process, seeded synthetic data. In-distribution: 100,001 calls, 446,062 events, 18,518 violations. Dev and fresh test sets: about 20,000 calls each.
 
-| Rule | In-distribution recall | Held-out recall |
-|---|---|---|
-| OPT_OUT | 1.00 | 0.00 |
-| CALL_HOURS | 1.00 | 1.00 |
-| FREQ_CAP | 1.00 | 1.00 |
-| AI_DISCLOSURE | 1.00 | 0.00 |
-| NO_GUARANTEE | 1.00 | 0.00 |
-| NO_SENSITIVE_ID | 1.00 | 0.52 |
+| Rule | In-distribution | Fresh test, regex | Fresh test, + semantic |
+|---|---|---|---|
+| OPT_OUT | 1.00 | 0.00 | 0.00 |
+| CALL_HOURS | 1.00 | 1.00 | 1.00 |
+| FREQ_CAP | 1.00 | 1.00 | 1.00 |
+| AI_DISCLOSURE | 1.00 | 0.00 | 0.00 |
+| NO_GUARANTEE | 1.00 | 0.00 | 0.00 |
+| NO_SENSITIVE_ID | 1.00 | 0.49 | 0.49 |
+| NO_THREATS | 1.00 | 0.00 | 1.00 (1,237 false alarms) |
 
-Held-out false alarms: zero for every rule. Data: in-distribution 100,000 calls, 444,542 events, 16,605 violations; held-out 20,000 calls, 88,883 events, 3,325 violations.
+Values are recall. Regex-only false alarms: zero everywhere. In-distribution only checks the pipeline, since patterns came from those templates. The fresh set was written before tuning and never used for exemplars or thresholds.
 
-The in-distribution column only checks the pipeline, since the patterns came from the same templates. The held-out column is the honest estimate: text rules fail on unseen wording, while hour and call-count rules do not.
+*Semantic experiment:* a character-trigram nearest-exemplar fallback (threshold chosen by leave-one-out on exemplars) added no recall for four text rules and matched "we will not call you again" to threats. It is off by default.
 
-Latency per event (in memory, classify plus monitor), final run: in-distribution p50 3.2 µs, p99 7.3 µs, p99.9 23.9 µs, maximum 1.4 ms; held-out p50 3.1 µs, p99 6.9 µs, p99.9 19.1 µs, maximum 3.7 ms. The maxima are probably garbage-collection pauses, not investigated.
+Latency per event: p50 3.5 µs, p99 7.1 µs, p99.9 15.1 µs; maximum 1.0 ms. Every true positive was flagged on its violating event. Throughput: 329,084 events per second; 100,000 calls in 2.2 s; full command about 6 s.
 
-Detection delay: every flag was raised on its violating event (16,605 of 16,605 in-distribution; 1,186 of 1,186 held-out).
-
-Throughput: 346,355 events per second in-distribution and 358,473 held-out, single process. The 100,000-call run takes 2.2 s; the full command about 3 s. Repeated runs gave identical flag hashes.
-
-Not measured: live JSON parsing, network I/O, and the Docker build (engine not running).
+Not measured: live speech-to-text input, network I/O, Docker build (engine not running).
 
 ## 7. Trade-off Analysis and Scalability Limits
-- Rules versus learned classifiers: recall drops on unseen wording. A learned classifier could propose tags, with rules still deciding, once measured on held-out data.
-- At 10× (1,000,000 calls a day): about 12 calls and 51 events per second, well within one core. Likely bottlenecks: JSON parsing, I/O and regex on long transcripts. Partitioning by customer hash keeps each customer's events in order.
+- Text recall is the weak point. Trigram similarity is surface-level; a learned sentence model could propose tags while rules still decide, measured on fresh data first.
+- At 10× (1,000,000 calls a day): about 51 events per second, well within one core. Bottlenecks would be JSON parsing, I/O and regex on long transcripts; partitioning by customer hash keeps per-customer order.
 
 ## 8. AI Assistance Audit Log
-- AI tools: Claude (Anthropic) through Claude Code, for code drafts, tests and this write-up. [Add any other tools you used.]
-- Flawed output: Claude's first guarantee pattern required "guarantee" directly before "returns", so it would miss "We guarantee 20% returns". I fixed it by allowing up to 30 characters between the two words, after checking the training templates before the first run. [Add one more real instance from your own work, with its diagnosis and fix. Do not invent one.]
+- AI tools: Claude (Anthropic) through Claude Code, for code, tests and this write-up. [Add any other tools you used.]
+- Flawed output 1: Claude's first guarantee pattern required "guarantee" directly before "returns", missing "We guarantee 20% returns"; fixed with a bounded gap.
+- Flawed output 2: Claude proposed a trigram semantic layer to fix recall. The untouched test set showed no gain and 1,237 false alarms, so it was disabled rather than retuned on test data.
+- [Add any instance from your own work. Do not invent one.]
