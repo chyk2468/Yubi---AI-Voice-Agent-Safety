@@ -2,6 +2,24 @@
 
 The auditor reads call events as they arrive. Each rule is a small state machine per customer, so a violation is flagged on the same event that causes it, with the evidence and the reason. The write-up with measurements is in [SUBMISSION.md](SUBMISSION.md).
 
+## Live deployment
+
+- **Dashboard (Vercel):** https://yubi-voice-safety.vercel.app
+- **API (Render):** https://yubi-voice-safety-api.onrender.com, for example `/health`, `/feed`, `POST /events`
+
+The Render free plan sleeps after 15 minutes idle; the first request then takes about 50 seconds, and the page shows "WAKING SERVER…" until it answers. Its disk is temporary, so opt-outs reset when the service restarts. CORS allows only the Vercel site (`ALLOWED_ORIGINS`).
+
+Redeploy the frontend after changing the page:
+
+```powershell
+python -m tools.build_web https://yubi-voice-safety-api.onrender.com
+```
+```powershell
+cd web; npx vercel deploy --prod
+```
+
+The backend redeploys automatically on every push to `master`.
+
 ## Run (one command)
 
 ```powershell
