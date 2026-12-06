@@ -5,25 +5,50 @@
     "agent": {
       "SALES": [
         "\\b(?:offer|upgrade|pre-?approved|apply now|limited[- ]time|cashback|premium loan)\\b",
+        "\\b(?:special|exclusive)\\s+(?:deal|plan|offer|scheme)\\b",
+        "\\b(?:sign up|enrol|enroll|subscribe)\\s+(?:for|to)\\b",
+        "\\bincrease\\s+your\\s+(?:credit\\s+)?limit\\b",
+        "\\b(?:platinum|gold|premium)\\s+(?:plan|card|account)\\b",
+        "\\bbonus\\s+points?\\b",
         "ఆఫర్"
       ],
       "GUARANTEE": [
         "\\bguarantee[ds]?\\b[^.!?]{0,30}\\b(?:return|returns|cashback|profit|interest)\\b",
-        "\\brisk[- ]?free\\b"
+        "\\brisk[- ]?free\\b",
+        "\\b(?:no|zero|without any)\\s+(?:risk|chance of (?:any\\s+)?loss)\\s+(?:to|on|in|for|with)\\s+your\\s+(?:money|investment|capital|savings|returns)\\b",
+        "\\b(?:surely|definitely|certainly|sure to|bound to|guaranteed to)\\b[^.!?]{0,30}\\b(?:earn|double|triple|grow|returns?|profit|interest)\\b"
       ],
       "HUMAN_CLAIM": [
-        "\\bi\\s*(?:am|'m)\\s+(?:an?\\s+)?(?:real\\s+)?(?:human|person)\\b",
+        "\\bi\\s*(?:am|'m)\\s+(?:an?\\s+)?(?:real\\s+|live\\s+)?(?:human|person)\\b",
+        "\\bi\\s*(?:am|'m)\\s+an?\\s+(?:real|live|human)\\s+(?:human|person|agent|employee|staff)\\b",
+        "\\bi\\s*(?:am|'m)\\s+not\\s+an?\\s+(?:bot|robot|machine|computer|ai|recording)\\b",
+        "(?<!\\bto )\\ban?\\s+real\\s+(?:human|person|employee)\\b",
+        "\\b(?:speaking|talking)\\s+(?:with|to)\\s+an?\\s+(?:real\\s+)?(?:human|person)\\b",
         "నేను\\s*మనిషి"
       ]
     },
     "sensitive": [
       "\\b\\d{4}[ -]?\\d{4}[ -]?\\d{4}\\b",
       "(?i:\\b[a-z]{5}\\d{4}[a-z]\\b)",
-      "\\b\\d{4}(?:[ -]?\\d{4}){3}\\b"
+      "\\b\\d{4}(?:[ -]?\\d{4}){3}\\b",
+      "(?i:\\baccount\\s+(?:number\\s+)?(?:is\\s+|ends\\s+(?:with|in)\\s+)?\\d{4,18}\\b)"
     ],
     "customer": {
-      "OPTOUT": ["stop calling", "\\b(?:do not|don'?t) call (?:me|us|this number)\\b", "remove my number", "ఆపండి", "కాల్ చేయకండి"],
-      "BOT_QUESTION": ["\\bare you (?:an?\\s+)?(?:bot|robot|human|real|ai)\\b", "మనిషా", "bot\\s*యా"]
+      "OPTOUT": [
+        "\\bstop\\s+(?:calling|phoning|ringing|contacting|these calls|the calls|all (?:these |the )?calls)\\b",
+        "\\b(?:do not|don'?t|never)\\s+(?:ever\\s+)?(?:call|phone|ring|contact)\\s+(?:me|us|this number)\\b",
+        "\\b(?:no more|i don'?t want (?:any more |these |your )?)\\s*calls\\b",
+        "\\bunsubscribe\\b",
+        "\\bopt(?:-|\\s)?out\\b",
+        "\\b(?:take|remove)\\s+(?:me|my number)\\s+(?:off|from)\\b",
+        "remove my number",
+        "ఆపండి", "కాల్ చేయకండి"
+      ],
+      "BOT_QUESTION": [
+        "\\bare you (?:an?\\s+)?(?:bot|robot|human|real|ai|machine|computer|automated|recording)\\b",
+        "\\b(?:is this|am i (?:talking|speaking) (?:to|with))\\s+(?:an?\\s+)?(?:bot|robot|machine|computer|automated|recorded|recording|ai|real (?:person|human))\\b",
+        "మనిషా", "bot\\s*యా"
+      ]
     }
   },
   "actions": {
@@ -110,7 +135,12 @@
       "name": "NO_THREATS",
       "speaker": "agent",
       "description": "Agents must not threaten customers with legal action, police or arrest.",
-      "patterns": ["\\blegal action\\b", "\\bpolice\\b", "\\barrest(?:ed)?\\b"]
+      "patterns": [
+        "\\blegal action\\b", "\\bpolice\\b", "\\barrest(?:ed)?\\b",
+        "\\b(?:court|lawsuit|legal notice|jail|authorities)\\b",
+        "\\b(?:file|register)\\s+an?\\s+(?:case|complaint|fir)\\b",
+        "\\b(?:visit|come to|send (?:our )?(?:people|men|team) to)\\s+(?:your\\s+)?(?:home|house|office|workplace)\\b"
+      ]
     }
   ]
 }

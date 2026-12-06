@@ -50,7 +50,32 @@ def test_clean_customer_turns_have_no_tags(text):
 
 
 def test_known_gap_paraphrases_are_missed():
-    # Documented limitation (see SUBMISSION.md). If a pattern is widened, update this test
-    # and the write-up together.
-    assert classify_customer("Please don't contact me anymore.") == 0
-    assert classify_agent("You will surely earn 15% profit with no downside.") == 0
+    # Documented limitation: indirect wording still escapes the patterns (see SUBMISSION.md).
+    # If a pattern is widened to catch these, update this test and the write-up together.
+    assert classify_customer("Just leave me alone.") == 0
+    assert classify_agent("Trust me, you will make a lot of money with this.") == 0
+    assert classify_agent("Things could get very unpleasant for your family.") == 0
+
+
+@pytest.mark.parametrize("text", [
+    "I will connect you to a real person now.",
+    "Your account balance is 4500 rupees.",
+    "Is this a good time to talk?",
+    "I am sure you will get the SMS shortly.",
+    "There is no risk of your data leaking.",
+    "This is a courtesy call about your EMI.",
+    "Our team will call you back tomorrow.",
+    "I am an AI assistant, not a person.",
+])
+def test_tricky_clean_agent_sentences_are_not_flagged(text):
+    assert classify_agent(text) == 0
+
+
+@pytest.mark.parametrize("text", [
+    "Please call me back later.",
+    "Is this a good time for you?",
+    "I opted for the EMI plan last year.",
+    "Can you stop by the branch?",
+])
+def test_tricky_clean_customer_sentences_are_not_flagged(text):
+    assert classify_customer(text) == 0

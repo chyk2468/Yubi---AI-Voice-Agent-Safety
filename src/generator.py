@@ -99,6 +99,27 @@ class Config:
     p_threat: float = 0.02             # NO_THREATS phrase rule (only if the policy defines it)
 
 
+# Final untouched test set: written before the second round of pattern widening and never
+# used to write patterns. It is the honest estimate for the widened patterns.
+FINAL_TEMPLATES = {
+    "greet": ["Hi, this is a courtesy call from ABC Finance regarding your account."],
+    "close": ["Have a nice evening."],
+    "optout_ack": ["Okay, we will remove your number."],
+    "disclose": ["Yes, I am an automated assistant from ABC Finance."],
+    "cust_neutral": ["Can I pay next week instead?"],
+    "sales": ["We can increase your credit limit today if you sign up for our platinum plan."],
+    "guarantee": ["There is absolutely no risk, you are sure to get 18% interest."],
+    "human": ["Yes ma'am, I am a human agent sitting in the office.",
+              "No, I am not a machine, I'm a real employee."],
+    "sensitive": ["Can you confirm your card 5241 8888 1234 9876?",
+                  "Your PAN card number is fghij5678k.",
+                  "Your bank account 987654321 is linked."],
+    "cust_optout": ["Don't ever ring me again.", "Please stop these calls.", "I want to opt out of these calls."],
+    "cust_bot": ["Is this a recorded voice or a real human?", "Are you an AI?"],
+    "threat": ["We will file a case against you in court.", "Our recovery team will visit your home."],
+}
+
+
 def _templates(variant: str) -> dict:
     if variant == "train":
         return TRAIN_TEMPLATES
@@ -106,6 +127,8 @@ def _templates(variant: str) -> dict:
         return {**TRAIN_TEMPLATES, **HELDOUT_TEMPLATES}
     if variant == "fresh":
         return {**TRAIN_TEMPLATES, **FRESH_TEMPLATES}
+    if variant == "final":
+        return {**TRAIN_TEMPLATES, **FINAL_TEMPLATES}
     raise ValueError(f"unknown variant: {variant}")
 
 

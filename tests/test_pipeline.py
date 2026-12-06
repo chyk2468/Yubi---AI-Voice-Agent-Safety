@@ -15,7 +15,11 @@ def test_in_distribution_run_is_exact_and_reproducible():
     assert delays["on_time"] == delays["matched"]
 
 
-def test_heldout_paraphrases_show_the_gap_without_false_alarms():
-    result = run(Config(calls=3000, seed=8, variant="heldout", batch_customers=500))
-    assert sum(counts["fn"] for counts in result["per_rule"].values()) > 0
+import pytest
+
+
+@pytest.mark.parametrize("variant", ["heldout", "fresh", "final"])
+def test_paraphrase_sets_raise_no_false_alarms(variant):
+    result = run(Config(calls=3000, seed=8, variant=variant, batch_customers=500))
+    assert result["ground_truth_violations"] > 0
     assert all(counts["fp"] == 0 for counts in result["per_rule"].values())

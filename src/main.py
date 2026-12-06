@@ -75,10 +75,12 @@ def _run(args) -> int:
     fresh_cfg = Config(calls=args.heldout_calls, seed=args.seed + 2, variant="fresh")
     fresh_regex = run(fresh_cfg, semantic=False)
     fresh_semantic = run(fresh_cfg, semantic=True)
+    final = run(Config(calls=args.heldout_calls, seed=args.seed + 3, variant="final"), semantic=False)
 
     report = {"environment": environment(), "in_distribution": in_distribution,
               "heldout_dev_regex_only": heldout,
-              "fresh_test_regex_only": fresh_regex, "fresh_test_with_semantic": fresh_semantic}
+              "fresh_test_regex_only": fresh_regex, "fresh_test_with_semantic": fresh_semantic,
+              "final_test_regex_only": final}
     (args.out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     dashboard.write(args.out / "dashboard.html", report, args.out / "flags.jsonl",
                     "Voice-agent safety audit: benchmark")
@@ -87,7 +89,8 @@ def _run(args) -> int:
     return 0
 
 
-SECTIONS = ("in_distribution", "heldout_dev_regex_only", "fresh_test_regex_only", "fresh_test_with_semantic")
+SECTIONS = ("in_distribution", "heldout_dev_regex_only", "fresh_test_regex_only", "fresh_test_with_semantic",
+            "final_test_regex_only")
 
 
 def _print_summary(report: dict) -> None:

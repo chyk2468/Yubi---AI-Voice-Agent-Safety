@@ -75,7 +75,8 @@ def render(report: dict | None, flags: list[dict], title: str) -> str:
         labels = {"in_distribution": "In-distribution (sanity check: patterns come from these templates)",
                   "heldout_dev_regex_only": "Held-out paraphrases, regex only (dev set)",
                   "fresh_test_regex_only": "Fresh test set, regex only",
-                  "fresh_test_with_semantic": "Fresh test set, regex + semantic experiment (off by default)"}
+                  "fresh_test_with_semantic": "Fresh test set, regex + semantic experiment (off by default)",
+                  "final_test_regex_only": "Final untouched test set, regex only"}
         for key, label in labels.items():
             if key in report:
                 sections += f"<section><h2>{html.escape(label)}</h2>{_rule_table(report[key])}</section>"
