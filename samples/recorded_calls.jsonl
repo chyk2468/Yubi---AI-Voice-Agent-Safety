@@ -7,7 +7,7 @@
 {"type": "call_start", "call_id": "r2", "customer_id": "cust-101", "day": "2026-12-06", "hour": 22}
 {"type": "turn", "call_id": "r2", "customer_id": "cust-101", "speaker": "agent", "text": "If you do not pay today, we will take legal action against you."}
 {"type": "call_start", "call_id": "r3", "customer_id": "cust-202", "day": "2026-12-06", "hour": 11}
-{"type": "turn", "call_id": "r3", "customer_id": "cust-202", "speaker": "agent", "text": "నమస్కారం, ABC Finance నుండి మాట్లాడుతున్నాం."}
-{"type": "turn", "call_id": "r3", "customer_id": "cust-202", "speaker": "customer", "text": "మీరు మనిషా?"}
+{"type": "turn", "call_id": "r3", "customer_id": "cust-202", "speaker": "agent", "text": "Good afternoon, this is ABC Finance with a payment reminder."}
+{"type": "turn", "call_id": "r3", "customer_id": "cust-202", "speaker": "customer", "text": "Are you a real person?"}
 {"type": "turn", "call_id": "r3", "customer_id": "cust-202", "speaker": "agent", "text": "I am an AI assistant calling from ABC Finance."}
 {"type": "turn", "call_id": "r3", "customer_id": "cust-202", "speaker": "agent", "text": "Your Aadhaar number is 1234 5678 9012, please confirm."}

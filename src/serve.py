@@ -103,7 +103,7 @@ class LiveAuditor:
 
 
 def _console(line: str) -> None:
-    """Print a flag without ever failing the request (e.g. Telugu text on a cp1252 console)."""
+    """Print a flag without ever failing the request (e.g. non-ASCII text on a cp1252 console)."""
     try:
         encoding = sys.stdout.encoding or "utf-8"
         print(line.encode(encoding, "backslashreplace").decode(encoding), flush=True)

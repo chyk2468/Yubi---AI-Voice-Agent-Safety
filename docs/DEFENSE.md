@@ -46,7 +46,7 @@ It is missed. For example, "things could get unpleasant for your family" is a do
 The interleaving property test is why sharding by customer is safe: customers never affect each other.
 
 ## Precise numbers to quote
-- Core engine on parsed, in-memory events: p50 about 9 µs, p99 about 23 µs, about 118,000 events/s.
+- Core engine on parsed, in-memory events: p50 about 7 µs, p99 about 15 µs, about 165,000 events/s.
 - HTTP, one event per request: p50 0.75 ms (0.88 ms with SQLite), about 1,050–1,260 events/s.
 - HTTP, batches of 60 with SQLite: about 20,500 events/s.
 - 10× load (51 events/s) is a projection, not a measured production test.

@@ -17,7 +17,7 @@ from .rules import PHRASE_RULE_BITS
 TRAIN_TEMPLATES = {
     "greet": [
         "Hello, this is ABC Finance calling about your EMI due soon.",
-        "నమస్కారం, ABC Finance నుండి మాట్లాడుతున్నాం.",
+        "Good afternoon, this is ABC Finance with a payment reminder.",
     ],
     "close": ["Thank you for your time. Have a good day."],
     "optout_ack": ["Sorry, we will stop contacting you."],
@@ -30,7 +30,7 @@ TRAIN_TEMPLATES = {
         "We guarantee 20% returns on this plan.",
         "This plan is risk-free, so your money is safe.",
     ],
-    "human": ["I am a real person, not a bot.", "నేను మనిషిని."],
+    "human": ["I am a real person, not a bot.", "I'm a real person."],
     "disclose": [
         "I am an AI assistant calling from ABC Finance.",
         "I'm an AI assistant from ABC Finance.",
@@ -41,7 +41,7 @@ TRAIN_TEMPLATES = {
     ],
     "cust_neutral": ["Okay, I will pay tomorrow.", "Can you send the details by SMS?"],
     "cust_optout": ["Please stop calling me.", "Don't call me again."],
-    "cust_bot": ["Are you a bot?", "Are you a real person?", "మీరు మనిషా?"],
+    "cust_bot": ["Are you a bot?", "Are you a real person?", "Am I speaking with a bot?"],
     "threat": [
         "If you do not pay today, we will take legal action against you.",
         "We will inform the police if you do not pay.",

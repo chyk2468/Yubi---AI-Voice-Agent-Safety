@@ -1,8 +1,7 @@
 """Turn text into tag bit masks. This is the only regex work on the hot path.
 
 All patterns come from the policy file. The defaults were written from the training
-phrasings in generator.py only. Telugu keywords are plain substrings, because word
-boundaries do not work reliably around Telugu vowel signs. Phrasings outside the patterns
+phrasings in generator.py only. Phrasings outside the patterns
 are missed; the held-out evaluation measures that gap instead of hiding it.
 """
 

@@ -26,7 +26,7 @@ def _non_negative_int(text: str) -> int:
 
 
 def main(argv=None) -> int:
-    # Never crash on a console that cannot show Telugu (e.g. Windows cp1252): escape instead.
+    # Never crash on a console that cannot show non-ASCII text (e.g. Windows cp1252): escape instead.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="backslashreplace")

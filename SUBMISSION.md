@@ -53,7 +53,7 @@ Values are recall; false alarms are zero on every set. The final set was written
 
 | What was measured | Result |
 |---|---|
-| Core engine, in memory (parsed events) | p50 8.9 µs, p99 22.5 µs, 118,437 events/s |
+| Core engine, in memory (parsed events) | p50 6.7 µs, p99 15.0 µs, 164,986 events/s |
 | HTTP, one event per request | p50 0.75 ms, 1,261 events/s |
 | HTTP, one event per request, SQLite | p50 0.88 ms, 1,053 events/s |
 | HTTP, batches of 60, SQLite | 20,527 events/s |

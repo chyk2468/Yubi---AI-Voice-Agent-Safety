@@ -127,7 +127,7 @@ def test_live_page_and_unknown_paths(server):
     assert err.value.code == 404
 
 
-def test_flag_with_telugu_text_never_breaks_the_request_on_a_legacy_console(monkeypatch):
+def test_flag_with_non_ascii_text_never_breaks_the_request_on_a_legacy_console(monkeypatch):
     import io
     import sys
     legacy = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
@@ -138,8 +138,8 @@ def test_flag_with_telugu_text_never_breaks_the_request_on_a_legacy_console(monk
     base = f"http://127.0.0.1:{httpd.server_address[1]}"
     try:
         _post(base, _ev("call_start", "c1", day="d", hour=10))
-        _post(base, _ev("turn", "c1", speaker="customer", text="ఆపండి"))
-        status, body = _post(base, _ev("turn", "c1", speaker="agent", text="ఈ ఆఫర్ తీసుకోండి"))
+        _post(base, _ev("turn", "c1", speaker="customer", text="Please stop calling me."))
+        status, body = _post(base, _ev("turn", "c1", speaker="agent", text="Special offer ✓ apply now →"))
         assert status == 200 and [f["rule"] for f in body["flags"]] == ["OPT_OUT"]
     finally:
         httpd.shutdown()

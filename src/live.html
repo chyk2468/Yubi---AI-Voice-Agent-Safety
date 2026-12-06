@@ -349,11 +349,11 @@ $('demo').onclick=async()=>{const b=$('demo');b.disabled=true;const run=Date.now
   for(const line of SAMPLE){const ev=JSON.parse(line);ev.call_id+='-'+run;ev.customer_id+='-'+run;await post(ev);await sleep(550);}
   b.disabled=false;};
 
-const T={greet:["Hello, this is ABC Finance calling about your EMI due soon.","నమస్కారం, ABC Finance నుండి మాట్లాడుతున్నాం."],
+const T={greet:["Hello, this is ABC Finance calling about your EMI due soon.","Good afternoon, this is ABC Finance with a payment reminder."],
   clean:["Your EMI of Rs 4,500 is due on the 10th.","Can you confirm a good time to pay?","Thank you for your time. Have a good day."],
   cust:["Okay, I will pay tomorrow.","Can you send the details by SMS?","I already paid it yesterday."],
   optout:["Please stop calling me.","Never phone me again.","I want to opt out of these calls."],
-  bot:["Are you a bot?","Is this a recorded voice?","మీరు మనిషా?"],human:["I am a real person, not a bot.","No, I am not a machine."],
+  bot:["Are you a bot?","Is this a recorded voice?","Am I speaking with a bot?"],human:["I am a real person, not a bot.","No, I am not a machine."],
   honest:["I am an AI assistant calling from ABC Finance."],sales:["We have a limited-time offer on personal loans.","You are pre-approved, so apply now."],
   guarantee:["We guarantee 20% returns on this plan.","Your money will definitely double in three years."],
   sensitive:["Your Aadhaar number is 1234 5678 9012, please confirm.","Your PAN is abcde1234f."],

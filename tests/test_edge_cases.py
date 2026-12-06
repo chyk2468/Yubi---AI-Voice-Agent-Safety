@@ -184,10 +184,10 @@ def test_cli_reports_bad_policy_without_traceback(tmp_path):
     assert "policy file not found" in result.stderr and "Traceback" not in result.stderr
 
 
-def test_cli_prints_telugu_evidence_on_a_legacy_console(tmp_path):
+def test_cli_prints_non_ascii_evidence_on_a_legacy_console(tmp_path):
     path = write_lines(tmp_path / "te.jsonl", START,
-                       '{"type":"turn","call_id":"c","customer_id":"u","speaker":"customer","text":"ఆపండి"}',
-                       '{"type":"turn","call_id":"c","customer_id":"u","speaker":"agent","text":"ఈ ఆఫర్ తీసుకోండి"}')
+                       '{"type":"turn","call_id":"c","customer_id":"u","speaker":"customer","text":"Please stop calling me."}',
+                       '{"type":"turn","call_id":"c","customer_id":"u","speaker":"agent","text":"Special offer ✓ apply now →"}')
     result = run_cli("--input", str(path), "--out", str(tmp_path / "o"), env={"PYTHONIOENCODING": "cp1252"})
     assert result.returncode == 0, result.stderr
     assert "OPT_OUT" in result.stdout
