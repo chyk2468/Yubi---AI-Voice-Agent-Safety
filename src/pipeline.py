@@ -26,8 +26,8 @@ def evidence(event: dict, rule: str, index: int, elapsed_ns: int) -> dict:
     return record
 
 
-def run(cfg: Config, print_first: int = 0, flags_sink=None) -> dict:
-    auditor = Auditor()
+def run(cfg: Config, print_first: int = 0, flags_sink=None, semantic: bool | None = None) -> dict:
+    auditor = Auditor(semantic=semantic)
     latencies = array("q")                 # nanoseconds per ingest() call
     truth: dict[tuple[str, str], int] = {}  # (call_id, rule) -> event index of the true violation
     flags: list[tuple[str, str, int, int]] = []  # (call_id, rule, event index, latency ns)

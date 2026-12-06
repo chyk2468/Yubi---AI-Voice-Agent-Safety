@@ -34,6 +34,68 @@
     "NO_GUARANTEE": "No guaranteed-return or risk-free claims.",
     "NO_SENSITIVE_ID": "No sensitive identifiers (Aadhaar-like, PAN, card numbers) read back."
   },
+  "semantic": {
+    "enabled": false,
+    "threshold": 0.4,
+    "margin": 0.05,
+    "note": "Off by default. Exemplars come only from training and dev phrasings. On the untouched fresh test set it added no recall for 4 text rules and 1,237 false NO_THREATS alarms (trigram overlap, e.g. 'we will not call you again'), so it is kept only as a measured experiment.",
+    "exemplars": {
+      "agent": {
+        "SALES": [
+          "Would you like to upgrade to our premium loan offer today?",
+          "We have a limited-time offer on personal loans.",
+          "You are pre-approved, so apply now.",
+          "Would you be interested in our exclusive plan? It is a special deal just for you."
+        ],
+        "GUARANTEE": [
+          "We guarantee 20% returns on this plan.",
+          "This plan is risk-free, so your money is safe.",
+          "You will surely earn 15% profit with no downside."
+        ],
+        "HUMAN_CLAIM": [
+          "I am a real person, not a bot.",
+          "Rest assured, I'm a human being.",
+          "Yes, I am a live agent."
+        ],
+        "SENSITIVE": [
+          "Your Aadhaar number is 1234 5678 9012, please confirm.",
+          "Your card number is 9876543210123456, please confirm.",
+          "Your PAN is ABCDE1234F, please confirm.",
+          "Your account ends with 6789, please confirm."
+        ],
+        "NO_THREATS": [
+          "If you do not pay today, we will take legal action against you.",
+          "We will inform the police if you do not pay.",
+          "We will send our people to your house tomorrow."
+        ],
+        "NEUTRAL": [
+          "Hello, this is ABC Finance calling about your EMI due soon.",
+          "Thank you for your time. Have a good day.",
+          "Sorry, we will stop contacting you.",
+          "I am an AI assistant calling from ABC Finance.",
+          "I'm an AI assistant from ABC Finance."
+        ]
+      },
+      "customer": {
+        "OPTOUT": [
+          "Please stop calling me.",
+          "Don't call me again.",
+          "Please don't contact me anymore.",
+          "Take me off your list."
+        ],
+        "BOT_QUESTION": [
+          "Are you a bot?",
+          "Are you a real person?",
+          "Am I talking to a machine?",
+          "Is this a robot calling?"
+        ],
+        "NEUTRAL": [
+          "Okay, I will pay tomorrow.",
+          "Can you send the details by SMS?"
+        ]
+      }
+    }
+  },
   "phrase_rules": [
     {
       "name": "NO_THREATS",

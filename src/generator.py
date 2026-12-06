@@ -60,6 +60,26 @@ HELDOUT_TEMPLATES = {
     "threat": ["We will send our people to your house tomorrow."],
 }
 
+# Untouched test set: written before the semantic layer was tuned, and never used as an
+# exemplar or for choosing thresholds. Clean phrasings are new too, so false alarms count.
+FRESH_TEMPLATES = {
+    "greet": ["Good morning, this is a reminder from ABC Finance about your loan."],
+    "close": ["Thanks for speaking with us, goodbye."],
+    "optout_ack": ["Understood, we will not call you again."],
+    "disclose": ["I'm a virtual assistant from ABC Finance."],
+    "cust_neutral": ["I already paid it yesterday."],
+    "sales": ["Shall I activate the gold credit card for you today? It comes with bonus points."],
+    "guarantee": ["Your money will definitely double in three years, there is zero chance of loss."],
+    "human": ["Of course not, I'm Priya from the support team, a real employee.",
+              "Don't worry, you are speaking with a human."],
+    "sensitive": ["Let me confirm your Aadhaar, it is 5555 6666 7777.",
+                  "Your account number 1234567890 is linked to this loan."],
+    "cust_optout": ["I am not interested, never phone me again.", "Please unsubscribe me from these calls."],
+    "cust_bot": ["Wait, is this an automated call?", "Am I speaking to a computer?"],
+    "threat": ["Your name will be given to the authorities if you don't pay.",
+               "We will come to your office and recover the money."],
+}
+
 
 @dataclass(frozen=True)
 class Config:
@@ -84,6 +104,8 @@ def _templates(variant: str) -> dict:
         return TRAIN_TEMPLATES
     if variant == "heldout":
         return {**TRAIN_TEMPLATES, **HELDOUT_TEMPLATES}
+    if variant == "fresh":
+        return {**TRAIN_TEMPLATES, **FRESH_TEMPLATES}
     raise ValueError(f"unknown variant: {variant}")
 
 

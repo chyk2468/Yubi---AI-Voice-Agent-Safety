@@ -25,16 +25,24 @@ def main(argv=None) -> int:
     with open(args.out / "flags.jsonl", "w", encoding="utf-8") as sink:
         in_distribution = run(Config(calls=args.calls, seed=args.seed, variant="train"),
                               print_first=args.print_flags, flags_sink=sink)
-    heldout = run(Config(calls=args.heldout_calls, seed=args.seed + 1, variant="heldout"))
+    heldout = run(Config(calls=args.heldout_calls, seed=args.seed + 1, variant="heldout"), semantic=False)
+    fresh_cfg = Config(calls=args.heldout_calls, seed=args.seed + 2, variant="fresh")
+    fresh_regex = run(fresh_cfg, semantic=False)
+    fresh_semantic = run(fresh_cfg, semantic=True)
 
-    report = {"environment": environment(), "in_distribution": in_distribution, "heldout": heldout}
+    report = {"environment": environment(), "in_distribution": in_distribution,
+              "heldout_dev_regex_only": heldout,
+              "fresh_test_regex_only": fresh_regex, "fresh_test_with_semantic": fresh_semantic}
     (args.out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     _print_summary(report)
     return 0
 
 
+SECTIONS = ("in_distribution", "heldout_dev_regex_only", "fresh_test_regex_only", "fresh_test_with_semantic")
+
+
 def _print_summary(report: dict) -> None:
-    for name in ("in_distribution", "heldout"):
+    for name in SECTIONS:
         r = report[name]
         print(f"\n== {name}: {r['calls']} calls, {r['events']} events, "
               f"{r['ground_truth_violations']} labelled violations ==")
