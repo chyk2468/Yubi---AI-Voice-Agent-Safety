@@ -6,22 +6,50 @@ ground-truth labels, and writes out/report.json and out/flags.jsonl.
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
-from . import dashboard
-from .generator import Config
-from .pipeline import RULES, audit_file, environment, run
+
+def _positive_int(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return value
+
+
+def _non_negative_int(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError("must be zero or more")
+    return value
 
 
 def main(argv=None) -> int:
+    # Never crash on a console that cannot show Telugu (e.g. Windows cp1252): escape instead.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description="Streaming safety audit of synthetic voice-agent calls.")
-    parser.add_argument("--calls", type=int, default=100_000, help="in-distribution calls to audit")
-    parser.add_argument("--heldout-calls", type=int, default=20_000, help="held-out paraphrase calls")
+    parser.add_argument("--calls", type=_positive_int, default=100_000, help="in-distribution calls to audit")
+    parser.add_argument("--heldout-calls", type=_positive_int, default=20_000,
+                        help="calls in each paraphrase set (dev and fresh test)")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out", type=Path, default=Path("out"))
-    parser.add_argument("--print-flags", type=int, default=8, help="flags to print live")
+    parser.add_argument("--print-flags", type=_non_negative_int, default=8, help="flags to print live")
     parser.add_argument("--input", type=Path, help="audit recorded calls from a JSONL file instead of the benchmark")
     args = parser.parse_args(argv)
+    try:
+        return _run(args)
+    except (OSError, ValueError) as exc:   # bad policy, bad input file, unwritable output folder
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _run(args) -> int:
+    # Imported here so that a broken policy file is reported as a clean error, not a traceback.
+    from . import dashboard
+    from .generator import Config
+    from .pipeline import audit_file, environment, run
 
     args.out.mkdir(parents=True, exist_ok=True)
     if args.input is not None:
@@ -65,8 +93,7 @@ def _print_summary(report: dict) -> None:
         print(f"\n== {name}: {r['calls']} calls, {r['events']} events, "
               f"{r['ground_truth_violations']} labelled violations ==")
         print(f"{'rule':<16}{'TP':>7}{'FP':>7}{'FN':>7}{'precision':>11}{'recall':>9}")
-        for rule in RULES:
-            c = r["per_rule"][rule]
+        for rule, c in r["per_rule"].items():
             precision = "n/a" if c["precision"] is None else f"{c['precision']:.4f}"
             recall = "n/a" if c["recall"] is None else f"{c['recall']:.4f}"
             print(f"{rule:<16}{c['tp']:>7}{c['fp']:>7}{c['fn']:>7}{precision:>11}{recall:>9}")

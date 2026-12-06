@@ -75,4 +75,8 @@ One JSON object per line, in time order:
 
 ## Limits
 
-Text rules catch only the phrasings they were written for. On the fresh test set, recall is 0.00 for OPT_OUT, AI_DISCLOSURE, NO_GUARANTEE and NO_THREATS, and 0.49 for NO_SENSITIVE_ID, with zero false alarms. The live connection to a phone system or speech-to-text is not built. See SUBMISSION.md section 6.
+- Text rules catch only the phrasings they were written for. On the fresh test set, recall is 0.00 for OPT_OUT, AI_DISCLOSURE, NO_GUARANTEE and NO_THREATS, and 0.49 for NO_SENSITIVE_ID, with zero false alarms. See SUBMISSION.md section 6.
+- The live connection to a phone system or speech-to-text is not built.
+- Opt-outs and daily call counts are kept in memory, so they are lost on restart; production needs a persistent store.
+- Any 12-digit number (for example a phone number with country code) is treated as an Aadhaar-like identifier.
+- Errors in the policy file or a recorded-call file stop the run with a message naming the problem (and the line number for recordings), and exit code 2.

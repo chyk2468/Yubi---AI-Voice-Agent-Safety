@@ -32,7 +32,7 @@ Invariants: no call or pitch after an opt-out; calls only 09:00–20:59; at most
 
 Verification: an independent batch reference restates each rule. Monitors match it on all 111,111 histories of up to five events (exhaustive, bounded) and on 800 random Hypothesis cases. Interleaving customers never changes results. Git hooks enforce the challenge rules on every commit.
 
-Edge cases: hour boundaries; opt-out across days; bot question cleared by a new call; several rules on one turn; malformed recordings rejected with line numbers.
+Edge cases (102 tests): hour boundaries; opt-out across days; overlapping calls; curly quotes and spacing; lowercase PAN; bad inputs rejected clearly.
 
 ## 6. Empirical Benchmarks
 Windows 10, CPython 3.11.9, one process, seeded synthetic data. In-distribution: 100,001 calls, 446,062 events, 18,518 violations. Dev and fresh test sets: about 20,000 calls each.
@@ -51,13 +51,14 @@ Values are recall. Regex-only false alarms: zero everywhere. In-distribution onl
 
 *Semantic experiment:* a character-trigram nearest-exemplar fallback (threshold chosen by leave-one-out on exemplars) added no recall for four text rules and matched "we will not call you again" to threats. It is off by default.
 
-Latency per event: p50 3.5 µs, p99 7.1 µs, p99.9 15.1 µs; maximum 1.0 ms. Every true positive was flagged on its violating event. Throughput: 329,084 events per second; 100,000 calls in 2.2 s; full command about 6 s.
+Latency per event: p50 4.5 µs, p99 10.0 µs, p99.9 23.1 µs; maximum 1.0 ms. Every true positive was flagged on its violating event. Throughput: 245,101 events per second; 100,000 calls in 2.6 s; full command about 6 s.
 
 Not measured: live speech-to-text input, network I/O, Docker build (engine not running).
 
 ## 7. Trade-off Analysis and Scalability Limits
 - Text recall is the weak point. Trigram similarity is surface-level; a learned sentence model could propose tags while rules still decide, measured on fresh data first.
 - At 10× (1,000,000 calls a day): about 51 events per second, well within one core. Bottlenecks would be JSON parsing, I/O and regex on long transcripts; partitioning by customer hash keeps per-customer order.
+- Opt-outs and daily counts live in memory; production needs a persistent store.
 
 ## 8. AI Assistance Audit Log
 - AI tools: Claude (Anthropic) through Claude Code, for code, tests and this write-up. [Add any other tools you used.]

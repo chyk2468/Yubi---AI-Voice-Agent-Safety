@@ -66,7 +66,7 @@ def render(report: dict | None, flags: list[dict], title: str) -> str:
         tile_data = [
             (f"{main['calls']:,}", "calls audited"), (f"{main['events']:,}", "events"),
             (f"{lat['p50']} µs", "median latency per event"), (f"{lat['p99']} µs", "p99 latency"),
-            (f"{main['audit_throughput_events_per_s']:,}/s", "throughput, one process"),
+            (f"{main['audit_throughput_events_per_s'] or 0:,}/s", "throughput, one process"),
             (f"{delay['on_time']:,}/{delay['matched']:,}", "flagged on the violating event"),
         ]
         tiles = '<div class="tiles">' + "".join(

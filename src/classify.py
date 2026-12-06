@@ -23,7 +23,7 @@ _AGENT_PATTERNS = tuple(
     + [(PHRASE_RULE_BITS[rule["name"]], _compile(rule["patterns"])) for rule in POLICY.get("phrase_rules", [])]
 )
 
-# Case-sensitive on purpose: PAN numbers are upper case.
+# Runs on the normalized original text; the PAN pattern itself is case-insensitive in the policy.
 _SENSITIVE = _compile(_TAGS["sensitive"])
 
 _CUSTOMER_PATTERNS = tuple(
@@ -32,7 +32,23 @@ _CUSTOMER_PATTERNS = tuple(
 )
 
 
+_QUOTES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "“": '"', "”": '"'})
+
+
+def normalize(text: str) -> str:
+    """Make transcript formatting irrelevant: straight quotes and single spaces.
+
+    Most turns are clean ASCII, so cheap substring checks skip the rewrite (hot-path latency).
+    """
+    if text.isascii():
+        if "  " not in text and "\n" not in text and "\t" not in text and "\r" not in text:
+            return text
+        return " ".join(text.split())
+    return " ".join(text.translate(_QUOTES).split())
+
+
 def classify_agent(text: str) -> int:
+    text = normalize(text)
     lowered = text.lower()
     mask = 0
     for bit, pattern in _AGENT_PATTERNS:
@@ -44,7 +60,7 @@ def classify_agent(text: str) -> int:
 
 
 def classify_customer(text: str) -> int:
-    lowered = text.lower()
+    lowered = normalize(text).lower()
     mask = 0
     for bit, pattern in _CUSTOMER_PATTERNS:
         if pattern.search(lowered):

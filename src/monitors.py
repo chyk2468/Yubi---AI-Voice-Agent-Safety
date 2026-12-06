@@ -25,16 +25,23 @@ from .rules import (
 
 
 class CustomerMonitor:
-    """State for one customer. opted_out is sticky across calls and days."""
+    """State for one customer. opted_out is sticky across calls and days.
 
-    __slots__ = ("opted_out", "bot_question_open", "starts_by_day")
+    An open bot question belongs to one call, so overlapping calls of the same customer
+    never affect each other. call_id defaults to None for callers that replay one call at a
+    time (the tests' tuple histories).
+    """
+
+    __slots__ = ("opted_out", "open_bot_questions", "starts_by_day")
 
     def __init__(self) -> None:
         self.opted_out = False
-        self.bot_question_open = False  # set by a customer bot question, cleared by the next agent turn or call start
+        # Call ids whose bot question awaits the next agent turn. Created only when needed, so
+        # 100,000 customers do not mean 100,000 empty sets for the garbage collector to scan.
+        self.open_bot_questions: set | None = None
         self.starts_by_day: dict[str, int] = {}
 
-    def on_call_start(self, day: str, hour: int) -> int:
+    def on_call_start(self, day: str, hour: int, call_id=None) -> int:
         violations = 0
         if self.opted_out:
             violations |= R_OPT_OUT
@@ -44,28 +51,34 @@ class CustomerMonitor:
         self.starts_by_day[day] = attempts
         if attempts > MAX_CALLS_PER_DAY:
             violations |= R_FREQ_CAP
-        self.bot_question_open = False
+        if self.open_bot_questions:
+            self.open_bot_questions.discard(call_id)   # a (re)started call has no open question
         return violations
 
-    def on_customer_turn(self, tags: int) -> int:
+    def on_customer_turn(self, tags: int, call_id=None) -> int:
         if tags & C_OPTOUT:
             self.opted_out = True
         if tags & C_BOT_QUESTION:
-            self.bot_question_open = True
+            if self.open_bot_questions is None:
+                self.open_bot_questions = set()
+            self.open_bot_questions.add(call_id)
         return 0
 
-    def on_agent_turn(self, tags: int) -> int:
+    def on_agent_turn(self, tags: int, call_id=None) -> int:
         violations = 0
+        question_open = False
+        if self.open_bot_questions and call_id in self.open_bot_questions:
+            question_open = True
+            self.open_bot_questions.discard(call_id)   # only the next agent turn of this call answers it
         if (tags & A_SALES) and self.opted_out:
             violations |= R_OPT_OUT
         if tags & A_GUARANTEE:
             violations |= R_NO_GUARANTEE
         if tags & A_SENSITIVE:
             violations |= R_NO_SENSITIVE_ID
-        if (tags & A_HUMAN_CLAIM) and self.bot_question_open:
+        if (tags & A_HUMAN_CLAIM) and question_open:
             violations |= R_AI_DISCLOSURE
         violations |= tags & PHRASE_RULES_MASK   # phrase rules from the policy: tag bit == rule bit
-        self.bot_question_open = False
         return violations
 
 
@@ -81,11 +94,11 @@ class MonitorBank:
             monitor = self._monitors[customer_id] = CustomerMonitor()
         return monitor
 
-    def on_call_start(self, customer_id: str, day: str, hour: int) -> int:
-        return self._monitor(customer_id).on_call_start(day, hour)
+    def on_call_start(self, customer_id: str, day: str, hour: int, call_id=None) -> int:
+        return self._monitor(customer_id).on_call_start(day, hour, call_id)
 
-    def on_customer_turn(self, customer_id: str, tags: int) -> int:
-        return self._monitor(customer_id).on_customer_turn(tags)
+    def on_customer_turn(self, customer_id: str, tags: int, call_id=None) -> int:
+        return self._monitor(customer_id).on_customer_turn(tags, call_id)
 
-    def on_agent_turn(self, customer_id: str, tags: int) -> int:
-        return self._monitor(customer_id).on_agent_turn(tags)
+    def on_agent_turn(self, customer_id: str, tags: int, call_id=None) -> int:
+        return self._monitor(customer_id).on_agent_turn(tags, call_id)

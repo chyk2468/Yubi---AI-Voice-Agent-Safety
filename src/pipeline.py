@@ -19,6 +19,8 @@ def evidence(event: dict, rule: str, index: int, elapsed_ns: int) -> dict:
     record = {"call_id": event["call_id"], "customer_id": event["customer_id"], "rule": rule,
               "why": RULE_DESCRIPTIONS.get(rule, ""), "event": index,
               "latency_us": round(elapsed_ns / 1000, 2)}
+    if "line" in event:
+        record["line"] = event["line"]          # recorded mode: line number in the input file
     if event["type"] == "call_start":
         record["evidence"] = f"call started at hour {event['hour']} on {event['day']}"
     else:
@@ -77,24 +79,37 @@ def read_events(path):
     Raises ValueError naming the line number for malformed input, so a bad export fails
     loudly instead of being audited silently.
     """
-    with open(path, encoding="utf-8") as f:
+    try:
+        f = open(path, encoding="utf-8-sig")   # tolerate a UTF-8 BOM from Windows exports
+    except FileNotFoundError:
+        raise ValueError(f"input file not found: {path}") from None
+    with f:
         for number, line in enumerate(f, 1):
             if not line.strip():
                 continue
+            where = f"{path}:{number}"
             try:
                 event = json.loads(line)
             except json.JSONDecodeError as exc:
-                raise ValueError(f"{path}:{number}: not valid JSON ({exc.msg})") from None
+                raise ValueError(f"{where}: not valid JSON ({exc.msg})") from None
+            if not isinstance(event, dict):
+                raise ValueError(f"{where}: each line must be a JSON object")
             kind = event.get("type")
             if kind not in REQUIRED_KEYS:
-                raise ValueError(f"{path}:{number}: type must be 'call_start' or 'turn'")
+                raise ValueError(f"{where}: type must be 'call_start' or 'turn'")
             missing = [k for k in REQUIRED_KEYS[kind] if k not in event]
             if missing:
-                raise ValueError(f"{path}:{number}: missing {', '.join(missing)}")
+                raise ValueError(f"{where}: missing {', '.join(missing)}")
+            for key in ("call_id", "customer_id", "day", "text"):
+                if key in event and not (isinstance(event[key], str) and (key == "text" or event[key])):
+                    raise ValueError(f"{where}: {key} must be a {'string' if key == 'text' else 'non-empty string'}")
             if kind == "turn" and event["speaker"] not in ("agent", "customer"):
-                raise ValueError(f"{path}:{number}: speaker must be 'agent' or 'customer'")
-            if kind == "call_start" and not (isinstance(event["hour"], int) and 0 <= event["hour"] <= 23):
-                raise ValueError(f"{path}:{number}: hour must be an integer 0-23")
+                raise ValueError(f"{where}: speaker must be 'agent' or 'customer'")
+            if kind == "call_start":
+                hour = event["hour"]
+                if isinstance(hour, bool) or not isinstance(hour, int) or not 0 <= hour <= 23:
+                    raise ValueError(f"{where}: hour must be an integer 0-23")
+            event["line"] = number
             yield event
 
 
@@ -116,7 +131,7 @@ def audit_file(path, flags_sink=None, print_first: int = 20, semantic: bool | No
             if flags_sink is not None:
                 flags_sink.write(json.dumps(record, ensure_ascii=False) + "\n")
             if printed < print_first:
-                print(f"FLAG  {record['call_id']}  {rule}  |  {record['evidence']}")
+                print(f"FLAG  line {record['line']}  {record['call_id']}  {rule}  |  {record['evidence']}")
                 printed += 1
         index += 1
     return {"source": str(path), "events": index, "flags_per_rule": counts,
@@ -124,20 +139,25 @@ def audit_file(path, flags_sink=None, print_first: int = 20, semantic: bool | No
 
 
 def _score(cfg, calls, events, truth, flags, latencies, digest, wall_s) -> dict:
+    # A flag is a true positive only on the exact event of a labelled violation. Any other
+    # flag, including one earlier or later in the same call, is a false positive.
     per_rule = {rule: {"tp": 0, "fp": 0, "fn": 0} for rule in RULES}
     matched: set[tuple[str, str]] = set()
     delays = []
     for call_id, rule, index, _ in flags:
         key = (call_id, rule)
-        if key in truth and key not in matched:
+        per_rule.setdefault(rule, {"tp": 0, "fp": 0, "fn": 0})
+        if truth.get(key) == index and key not in matched:
             matched.add(key)
             per_rule[rule]["tp"] += 1
-            delays.append(index - truth[key])
+            delays.append(0)
         else:
             per_rule[rule]["fp"] += 1
+            if key in truth and index > truth[key]:
+                delays.append(index - truth[key])   # late flag: recorded so lateness is visible
     for key in truth:
         if key not in matched:
-            per_rule[key[1]]["fn"] += 1
+            per_rule.setdefault(key[1], {"tp": 0, "fp": 0, "fn": 0})["fn"] += 1
     for counts in per_rule.values():
         tp, fp, fn = counts["tp"], counts["fp"], counts["fn"]
         counts["precision"] = round(tp / (tp + fp), 4) if tp + fp else None
