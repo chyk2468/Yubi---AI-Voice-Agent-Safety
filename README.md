@@ -8,6 +8,8 @@ The auditor reads call events as they arrive. Each rule is a small state machine
 python -m src.main
 ```
 
+On Windows you can also double-click `start.bat`. It runs the benchmark and opens the dashboard; `start.bat calls.jsonl` audits a recorded file instead.
+
 It generates 100,000 synthetic calls plus a dev set and an untouched fresh test set, audits them as streams, and writes `out/report.json`, `out/flags.jsonl` and `out/dashboard.html`. It takes about 6 seconds on the development machine. Only the Python standard library is needed.
 
 Audit recorded calls (post-call mode):
