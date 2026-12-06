@@ -8,6 +8,7 @@ import argparse
 import json
 from pathlib import Path
 
+from . import dashboard
 from .generator import Config
 from .pipeline import RULES, audit_file, environment, run
 
@@ -31,6 +32,9 @@ def main(argv=None) -> int:
         for rule, n in result["flags_per_rule"].items():
             print(f"  {rule:<16}{n:>6}")
         print(f"flags with evidence: {args.out / 'recorded_flags.jsonl'}")
+        dashboard.write(args.out / "dashboard.html", None, args.out / "recorded_flags.jsonl",
+                        f"Recorded-call audit: {args.input.name}")
+        print(f"dashboard: {args.out / 'dashboard.html'}")
         return 0
 
     with open(args.out / "flags.jsonl", "w", encoding="utf-8") as sink:
@@ -45,7 +49,10 @@ def main(argv=None) -> int:
               "heldout_dev_regex_only": heldout,
               "fresh_test_regex_only": fresh_regex, "fresh_test_with_semantic": fresh_semantic}
     (args.out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    dashboard.write(args.out / "dashboard.html", report, args.out / "flags.jsonl",
+                    "Voice-agent safety audit: benchmark")
     _print_summary(report)
+    print(f"\ndashboard: {args.out / 'dashboard.html'}")
     return 0
 
 
