@@ -53,6 +53,7 @@ h1 small{display:block;font-size:12px;font-weight:500;color:var(--dim);letter-sp
 .dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.55)}70%{box-shadow:0 0 0 8px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
 .grow{flex:1}
+.live.wait{color:var(--amber);background:rgba(217,119,6,.12)}.live.wait .dot{background:var(--amber);animation:none}
 main{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding:18px;align-items:start}
 .c4{grid-column:span 4}.c8{grid-column:span 8}.c12{grid-column:span 12}
 .card{padding:18px 20px;min-width:0}
@@ -146,7 +147,7 @@ main{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding:18px;ali
 <body>
 <header class="top glass">
   <div class="brand"><div class="logo">◉</div><h1>Live voice-agent safety audit<small>Streaming policy monitor · flags on the exact event</small></h1></div>
-  <span class="live"><span class="dot"></span>LIVE</span>
+  <span class="live" id="status"><span class="dot"></span><span id="statustext">CONNECTING…</span></span>
   <div class="grow"></div>
   <button class="lg dark" id="demo">▶&nbsp; Send sample call</button>
   <button class="lg" id="storm">⚡&nbsp; Fire 300 random calls</button>
@@ -156,7 +157,7 @@ main{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding:18px;ali
 <main>
   <!-- gauge -->
   <section class="glass card c4">
-    <div class="ch"><span class="ico">◔</span><h2>Audit health</h2><div class="grow"></div><button class="lg icon" title="Open report" onclick="location.href='/health'">↗</button></div>
+    <div class="ch"><span class="ico">◔</span><h2>Audit health</h2><div class="grow"></div><button class="lg icon" title="Open report" onclick="location.href=API+'/health'">↗</button></div>
     <div class="gauge"><svg id="gauge" width="290" height="160" viewBox="0 0 290 160"></svg>
       <div class="center"><b id="g-events">0</b><span class="muted">Events audited</span></div></div>
     <div class="rows">
@@ -169,7 +170,7 @@ main{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding:18px;ali
   <!-- line chart -->
   <section class="glass card c8">
     <div class="ch"><span class="ico">▤</span><h2>Live throughput</h2><div class="grow"></div>
-      <span class="pill">All rules ▾</span><span class="pill">Last 40 s ▾</span><button class="lg icon" title="Raw feed" onclick="location.href='/feed'">↗</button></div>
+      <span class="pill">All rules ▾</span><span class="pill">Last 40 s ▾</span><button class="lg icon" title="Raw feed" onclick="location.href=API+'/feed'">↗</button></div>
     <div><span class="big" id="lat">0 µs</span><span class="up">↗ live</span><span class="muted" style="margin-left:10px">median detection time per event</span></div>
     <div class="legend"><span><i style="background:var(--blue)"></i>Events / s</span><span><i style="background:#b9bdc6"></i>Violations / s</span>
       <span class="grow"></span><span class="muted">Violations caught : <b style="color:var(--ink)" id="flags">0</b> <span style="color:var(--green)">●</span></span></div>
@@ -178,7 +179,7 @@ main{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding:18px;ali
 
   <!-- activity -->
   <section class="glass card c4">
-    <div class="ch"><span class="ico">◷</span><h2>Recent activity</h2><div class="grow"></div><button class="lg icon" title="Flags" onclick="location.href='/flags'">↗</button></div>
+    <div class="ch"><span class="ico">◷</span><h2>Recent activity</h2><div class="grow"></div><button class="lg icon" title="Flags" onclick="location.href=API+'/flags'">↗</button></div>
     <div class="sect">Blocked calls</div><div class="items" id="blocked"><div class="empty">Nothing blocked yet.</div></div>
     <div class="sect" style="margin-top:14px">Escalations</div><div class="items" id="escal"><div class="empty">Nothing escalated yet.</div></div>
   </section>
@@ -192,7 +193,7 @@ main{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding:18px;ali
 
   <!-- heatmap -->
   <section class="glass card c4">
-    <div class="ch"><span class="ico">◎</span><h2>Violations by call hour</h2><div class="grow"></div><button class="lg icon" title="Health" onclick="location.href='/health'">↗</button></div>
+    <div class="ch"><span class="ico">◎</span><h2>Violations by call hour</h2><div class="grow"></div><button class="lg icon" title="Health" onclick="location.href=API+'/health'">↗</button></div>
     <div><span class="big" id="hmtotal">0</span><span class="up" id="hmrate">↗ 0%</span><span class="muted" style="margin-left:8px">of events</span></div>
     <div class="rows" style="gap:8px;margin-top:12px" id="hmside"></div>
     <div class="hm" id="hm"></div>
@@ -207,6 +208,7 @@ main{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding:18px;ali
 
 <script>
 const SAMPLE = __SAMPLE__;
+const API = "__API_BASE__";   // empty = same server; set to the backend URL for a static deploy
 const RULES = ["OPT_OUT","CALL_HOURS","FREQ_CAP","AI_DISCLOSURE","NO_GUARANTEE","NO_SENSITIVE_ID","NO_THREATS"];
 const SHORT = {OPT_OUT:"Opt-out",CALL_HOURS:"Hours",FREQ_CAP:"Call cap",AI_DISCLOSURE:"AI lie",NO_GUARANTEE:"Guarantee",NO_SENSITIVE_ID:"Sens. ID",NO_THREATS:"Threats"};
 const ICON = {OPT_OUT:"🚫",CALL_HOURS:"🌙",FREQ_CAP:"🔁",AI_DISCLOSURE:"🤖",NO_GUARANTEE:"💸",NO_SENSITIVE_ID:"🪪",NO_THREATS:"⚠️"};
@@ -329,15 +331,19 @@ function renderStats(d){
   $('hm').innerHTML=hm;
 }
 
+let fails=0;
+function setStatus(ok){fails=ok?0:fails+1;const st=$('status'),tx=$('statustext');
+  if(ok){st.classList.remove('wait');tx.textContent='LIVE';}
+  else if(fails>2){st.classList.add('wait');tx.textContent='WAKING SERVER…';}}
 async function poll(){
-  try{const r=await fetch('/feed?since='+next);const d=await r.json();
+  try{const r=await fetch(API+'/feed?since='+next);const d=await r.json();
     for(const e of d.entries) if(e.n>=shownFrom) addEntry(e);
-    next=d.next; if(d.entries.length) renderCalls(); renderStats(d);}catch(err){}
+    next=d.next; if(d.entries.length) renderCalls(); renderStats(d); setStatus(true);}catch(err){setStatus(false);}
   setTimeout(poll,350);
 }
 setInterval(()=>{drawLine();document.querySelectorAll('.item').forEach(el=>{const a=el.querySelector('.ago');if(a)a.textContent=ago(+el.dataset.t);});},1000);
 
-async function post(events){await fetch('/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(events)});}
+async function post(events){await fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(events)});}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('demo').onclick=async()=>{const b=$('demo');b.disabled=true;const run=Date.now().toString(36);
   for(const line of SAMPLE){const ev=JSON.parse(line);ev.call_id+='-'+run;ev.customer_id+='-'+run;await post(ev);await sleep(550);}

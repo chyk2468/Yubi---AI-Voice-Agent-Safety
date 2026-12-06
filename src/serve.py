@@ -13,6 +13,7 @@ processed in the order they arrive.
 
 import argparse
 import json
+import os
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -110,20 +111,59 @@ def _console(line: str) -> None:
         pass
 
 
+def render_page(sample_lines: list[str], api_base: str = "") -> str:
+    """The live page. api_base is empty when served by this server (same origin), or the
+    backend URL when the page is hosted elsewhere (for example a static site on Vercel)."""
+    return (_PAGE.replace("__SAMPLE__", json.dumps(sample_lines).replace("</", "<\\/"))
+            .replace("__API_BASE__", api_base.rstrip("/")))
+
+
+def allowed_origins() -> list[str]:
+    """Origins allowed to call the API from a browser. ALLOWED_ORIGINS is a comma-separated
+    list; unset means any origin (fine for a public demo with no credentials)."""
+    raw = os.environ.get("ALLOWED_ORIGINS", "*")
+    return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+
+
 def make_handler(live: LiveAuditor, sample_lines: list[str], echo: bool = True):
-    page = _PAGE.replace("__SAMPLE__", json.dumps(sample_lines).replace("</", "<\\/"))
+    page = render_page(sample_lines)
+    origins = allowed_origins()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):   # keep the console for flags, not access logs
             pass
+
+        def _cors(self):
+            origin = (self.headers.get("Origin") or "").rstrip("/")
+            if "*" in origins:
+                self.send_header("Access-Control-Allow-Origin", "*")
+            elif origin in origins:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
 
         def _send(self, status: int, body, content_type="application/json"):
             data = body.encode("utf-8") if isinstance(body, str) else json.dumps(body, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", f"{content_type}; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self._cors()
             self.end_headers()
             self.wfile.write(data)
+
+        def do_OPTIONS(self):   # CORS preflight for POST /events with a JSON body
+            self.send_response(204)
+            self._cors()
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Max-Age", "600")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def do_HEAD(self):   # some uptime checkers use HEAD
+            self.send_response(200 if urlparse(self.path).path in ("/", "/health") else 404)
+            self._cors()
+            self.end_headers()
 
         def do_GET(self):
             url = urlparse(self.path)
@@ -171,8 +211,9 @@ def main(argv=None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description="Live safety audit server for voice-agent call events.")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8080)
+    # Cloud hosts (Render, Docker) pass the port in $PORT and need 0.0.0.0; locally stay on loopback.
+    parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
     parser.add_argument("--state", type=Path, help="SQLite file that keeps opt-outs and call counts across restarts")
     args = parser.parse_args(argv)
     try:

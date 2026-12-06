@@ -144,3 +144,26 @@ def test_flag_with_telugu_text_never_breaks_the_request_on_a_legacy_console(monk
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_cors_preflight_and_headers(server):
+    req = urllib.request.Request(server + "/events", method="OPTIONS", headers={"Origin": "https://x.vercel.app"})
+    with urllib.request.urlopen(req) as r:
+        assert r.status == 204
+        assert r.headers["Access-Control-Allow-Origin"] == "*"
+        assert "POST" in r.headers["Access-Control-Allow-Methods"]
+    with urllib.request.urlopen(server + "/health") as r:
+        assert r.headers["Access-Control-Allow-Origin"] == "*"
+
+
+def test_cors_can_be_restricted(monkeypatch):
+    from src.serve import allowed_origins
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://a.vercel.app/, https://b.app")
+    assert allowed_origins() == ["https://a.vercel.app", "https://b.app"]
+
+
+def test_static_page_points_at_the_backend():
+    from src.serve import render_page
+    page = render_page([], "https://api.example.com/")
+    assert 'const API = "https://api.example.com";' in page and "__API_BASE__" not in page
+    assert 'const API = "";' in render_page([])
