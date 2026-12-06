@@ -11,9 +11,14 @@ _DEFAULT_TAGGER = SemanticTagger(_SEMANTIC) if _SEMANTIC.get("exemplars") else N
 
 
 class Auditor:
-    def __init__(self, semantic: bool | None = None) -> None:
-        """semantic=None follows the policy's "enabled" flag; True/False forces it on or off."""
-        self.bank = MonitorBank()
+    def __init__(self, semantic: bool | None = None, state_path=None) -> None:
+        """semantic=None follows the policy's "enabled" flag; True/False forces it on or off.
+        state_path: optional SQLite file that keeps opt-outs and call counts across restarts."""
+        if state_path is None:
+            self.bank = MonitorBank()
+        else:
+            from .store import PersistentBank
+            self.bank = PersistentBank(state_path)
         self.events_seen = 0
         use = _SEMANTIC.get("enabled", False) if semantic is None else semantic
         self.tagger = _DEFAULT_TAGGER if use else None

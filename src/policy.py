@@ -72,6 +72,13 @@ def _validate(policy, source: str) -> None:
         seen.add(name)
         need(rule.get("speaker") == "agent", f"{name}: only speaker 'agent' is supported")
         need(_is_pattern_list(rule.get("patterns")), f"{name}: patterns must be a list of pattern strings")
+    actions = policy.get("actions", {})
+    need(isinstance(actions, dict), "actions must be an object")
+    for name, action in actions.items():
+        need(name in seen, f"actions.{name}: unknown rule")
+        need(action in ("alert", "escalate", "block_call"), f"actions.{name} must be alert, escalate or block_call")
+        need(action != "block_call" or name in ("OPT_OUT", "CALL_HOURS", "FREQ_CAP"),
+             f"actions.{name}: block_call only applies to rules checked at call start")
     semantic = policy.get("semantic")
     if semantic is not None:
         need(isinstance(semantic, dict), "semantic must be an object")

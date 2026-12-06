@@ -6,6 +6,7 @@ ground-truth labels, and writes out/report.json and out/flags.jsonl.
 
 import argparse
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -37,10 +38,12 @@ def main(argv=None) -> int:
     parser.add_argument("--out", type=Path, default=Path("out"))
     parser.add_argument("--print-flags", type=_non_negative_int, default=8, help="flags to print live")
     parser.add_argument("--input", type=Path, help="audit recorded calls from a JSONL file instead of the benchmark")
+    parser.add_argument("--state", type=Path,
+                        help="SQLite file that keeps opt-outs and call counts across runs (recorded mode)")
     args = parser.parse_args(argv)
     try:
         return _run(args)
-    except (OSError, ValueError) as exc:   # bad policy, bad input file, unwritable output folder
+    except (OSError, ValueError, sqlite3.Error) as exc:   # bad policy, bad input, unwritable output or state
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
@@ -54,7 +57,7 @@ def _run(args) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     if args.input is not None:
         with open(args.out / "recorded_flags.jsonl", "w", encoding="utf-8") as sink:
-            result = audit_file(args.input, flags_sink=sink, print_first=args.print_flags)
+            result = audit_file(args.input, flags_sink=sink, print_first=args.print_flags, state_path=args.state)
         (args.out / "recorded_report.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         print(f"\naudited {result['events']} events from {args.input}")
         for rule, n in result["flags_per_rule"].items():

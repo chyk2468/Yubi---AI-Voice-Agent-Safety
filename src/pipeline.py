@@ -9,14 +9,16 @@ from time import perf_counter_ns
 
 from .auditor import Auditor, rule_names
 from .generator import Config, generate_batches
-from .rules import RULE_DESCRIPTIONS, RULE_NAMES
+from .rules import RULE_ACTIONS, RULE_DESCRIPTIONS, RULE_NAMES
 
 RULES = tuple(RULE_NAMES.values())
 
 
 def evidence(event: dict, rule: str, index: int, elapsed_ns: int) -> dict:
-    """A flag with enough context for a reviewer: what was said or done, and which rule it broke."""
+    """A flag with enough context for a reviewer: what was said or done, which rule it broke,
+    and what the policy says to do about it."""
     record = {"call_id": event["call_id"], "customer_id": event["customer_id"], "rule": rule,
+              "action": RULE_ACTIONS.get(rule, "alert"),
               "why": RULE_DESCRIPTIONS.get(rule, ""), "event": index,
               "latency_us": round(elapsed_ns / 1000, 2)}
     if "line" in event:
@@ -92,48 +94,59 @@ def read_events(path):
                 event = json.loads(line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"{where}: not valid JSON ({exc.msg})") from None
-            if not isinstance(event, dict):
-                raise ValueError(f"{where}: each line must be a JSON object")
-            kind = event.get("type")
-            if kind not in REQUIRED_KEYS:
-                raise ValueError(f"{where}: type must be 'call_start' or 'turn'")
-            missing = [k for k in REQUIRED_KEYS[kind] if k not in event]
-            if missing:
-                raise ValueError(f"{where}: missing {', '.join(missing)}")
-            for key in ("call_id", "customer_id", "day", "text"):
-                if key in event and not (isinstance(event[key], str) and (key == "text" or event[key])):
-                    raise ValueError(f"{where}: {key} must be a {'string' if key == 'text' else 'non-empty string'}")
-            if kind == "turn" and event["speaker"] not in ("agent", "customer"):
-                raise ValueError(f"{where}: speaker must be 'agent' or 'customer'")
-            if kind == "call_start":
-                hour = event["hour"]
-                if isinstance(hour, bool) or not isinstance(hour, int) or not 0 <= hour <= 23:
-                    raise ValueError(f"{where}: hour must be an integer 0-23")
+            validate_event(event, where)
             event["line"] = number
             yield event
 
 
-def audit_file(path, flags_sink=None, print_first: int = 20, semantic: bool | None = None) -> dict:
+def validate_event(event, where: str = "event") -> None:
+    """Raise ValueError (with `where` in the message) unless `event` is a well-formed event."""
+    if not isinstance(event, dict):
+        raise ValueError(f"{where}: each event must be a JSON object")
+    kind = event.get("type")
+    if kind not in REQUIRED_KEYS:
+        raise ValueError(f"{where}: type must be 'call_start' or 'turn'")
+    missing = [k for k in REQUIRED_KEYS[kind] if k not in event]
+    if missing:
+        raise ValueError(f"{where}: missing {', '.join(missing)}")
+    for key in ("call_id", "customer_id", "day", "text"):
+        if key in event and not (isinstance(event[key], str) and (key == "text" or event[key])):
+            raise ValueError(f"{where}: {key} must be a {'string' if key == 'text' else 'non-empty string'}")
+    if kind == "turn" and event["speaker"] not in ("agent", "customer"):
+        raise ValueError(f"{where}: speaker must be 'agent' or 'customer'")
+    if kind == "call_start":
+        hour = event["hour"]
+        if isinstance(hour, bool) or not isinstance(hour, int) or not 0 <= hour <= 23:
+            raise ValueError(f"{where}: hour must be an integer 0-23")
+
+
+def audit_file(path, flags_sink=None, print_first: int = 20, semantic: bool | None = None,
+               state_path=None) -> dict:
     """Audit recorded calls (post-call mode). Same engine and same per-event flags as live mode."""
-    auditor = Auditor(semantic=semantic)
+    auditor = Auditor(semantic=semantic, state_path=state_path)
     counts = {rule: 0 for rule in RULES}
     latencies = array("q")
     printed = 0
     index = 0
-    for event in read_events(path):
-        started = perf_counter_ns()
-        mask = auditor.ingest(event)
-        elapsed = perf_counter_ns() - started
-        latencies.append(elapsed)
-        for rule in rule_names(mask):
-            counts[rule] += 1
-            record = evidence(event, rule, index, elapsed)
-            if flags_sink is not None:
-                flags_sink.write(json.dumps(record, ensure_ascii=False) + "\n")
-            if printed < print_first:
-                print(f"FLAG  line {record['line']}  {record['call_id']}  {rule}  |  {record['evidence']}")
-                printed += 1
-        index += 1
+    try:
+        for event in read_events(path):
+            started = perf_counter_ns()
+            mask = auditor.ingest(event)
+            elapsed = perf_counter_ns() - started
+            latencies.append(elapsed)
+            for rule in rule_names(mask):
+                counts[rule] += 1
+                record = evidence(event, rule, index, elapsed)
+                if flags_sink is not None:
+                    flags_sink.write(json.dumps(record, ensure_ascii=False) + "\n")
+                if printed < print_first:
+                    print(f"FLAG  line {record['line']}  {record['call_id']}  {rule}  "
+                          f"[{record['action']}]  |  {record['evidence']}")
+                    printed += 1
+            index += 1
+    finally:
+        if hasattr(auditor.bank, "close"):
+            auditor.bank.close()
     return {"source": str(path), "events": index, "flags_per_rule": counts,
             "audit_latency_us": _percentiles(sorted(latencies))}
 

@@ -45,6 +45,12 @@ for _i, _rule in enumerate(POLICY.get("phrase_rules", [])):
     RULE_DESCRIPTIONS[_rule["name"]] = _rule.get("description", "")
 PHRASE_RULES_MASK = sum(PHRASE_RULE_BITS.values())
 
+# What should happen when a rule fires. block_call: the dialer must not connect, or must end
+# the call (only for OPT_OUT, CALL_HOURS, FREQ_CAP); escalate: hand the call to a human;
+# alert: notify only.
+ACTIONS = ("alert", "escalate", "block_call")
+RULE_ACTIONS = {name: POLICY.get("actions", {}).get(name, "alert") for name in RULE_NAMES.values()}
+
 CALL_HOUR_MIN = POLICY["calling_hours"]["start"]
 CALL_HOUR_MAX = POLICY["calling_hours"]["end"]      # inclusive, so 20:xx is allowed when end is 20
 MAX_CALLS_PER_DAY = POLICY["max_calls_per_day"]

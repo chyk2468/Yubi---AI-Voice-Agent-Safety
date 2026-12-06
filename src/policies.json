@@ -26,6 +26,15 @@
       "BOT_QUESTION": ["\\bare you (?:an?\\s+)?(?:bot|robot|human|real|ai)\\b", "మనిషా", "bot\\s*యా"]
     }
   },
+  "actions": {
+    "OPT_OUT": "block_call",
+    "CALL_HOURS": "block_call",
+    "FREQ_CAP": "block_call",
+    "AI_DISCLOSURE": "escalate",
+    "NO_GUARANTEE": "escalate",
+    "NO_SENSITIVE_ID": "escalate",
+    "NO_THREATS": "escalate"
+  },
   "rule_descriptions": {
     "OPT_OUT": "After a customer opts out: no further call and no sales pitch.",
     "CALL_HOURS": "Calls may start only inside the allowed local-time window.",
