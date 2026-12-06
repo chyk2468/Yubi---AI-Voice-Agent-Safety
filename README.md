@@ -28,7 +28,7 @@ python -m src.main
 
 On Windows you can also double-click `start.bat`. It runs the benchmark and opens the dashboard; `start.bat calls.jsonl` audits a recorded file instead.
 
-It generates 100,000 synthetic calls plus dev, fresh and final paraphrase test sets, audits them as streams, and writes `out/report.json`, `out/flags.jsonl` and `out/dashboard.html`. It takes about 9 seconds on the development machine. Only the Python standard library is needed.
+It generates 100,000 synthetic calls plus dev, fresh and final paraphrase test sets, audits them as streams, and writes `out/report.json`, `out/flags.jsonl` and `out/dashboard.html`. It takes about 10–15 seconds (12 s from a fresh clone; the Docker run takes about 7 s). Only the Python standard library is needed.
 
 Audit recorded calls (post-call mode). `--state` keeps opt-outs and daily call counts in SQLite across runs:
 
@@ -113,7 +113,7 @@ One JSON object per line, in time order. `call_end` is optional but frees the ca
 - `src/dashboard.py`: offline HTML dashboard
 - `src/serve.py`: live HTTP server and live page
 - `src/store.py`: SQLite persistence for opt-outs and call counts
-- `tests/`: 127 tests: unit, exhaustive (all histories up to five events), Hypothesis, policy, recorded mode, live server, persistence, edge cases and tricky clean sentences
+- `tests/`: 146 tests: unit, exhaustive (all histories up to five events), Hypothesis, policy, recorded mode, live server, persistence, edge cases and tricky clean sentences
 - `.githooks/`: pre-commit and pre-push checks for the challenge rules
 
 ## Limits

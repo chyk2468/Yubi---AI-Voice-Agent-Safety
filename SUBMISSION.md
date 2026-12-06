@@ -18,7 +18,7 @@ Voice agents make about 100,000 calls a day, and every call must satisfy policy 
 *Trade-off:* rules give proof and speed but catch only wording they encode. An LLM judge is slower and not repeatable.
 
 ## 3. User Interface Design
-A live page (`python -m src.serve`) shows flags as they arrive; `out/dashboard.html` shows benchmark metrics.
+Tabbed live app (`python -m src.serve`): overview, calls, alerts, analytics, try-it playground. Live: https://yubi-voice-safety.vercel.app
 
 ## 4. System Architecture and Technical Approach
 *Formulation.* A customer's history is a sequence of events; each rule is a finite-state monitor over it. State: `opted_out` (sticky), daily call counts, open bot questions per call.
@@ -57,7 +57,7 @@ Values are recall; false alarms are zero on every set. The final set was written
 | HTTP, one event per request | p50 0.75 ms, 1,261 events/s |
 | HTTP, one event per request, SQLite | p50 0.88 ms, 1,053 events/s |
 | HTTP, batches of 60, SQLite | 20,527 events/s |
-| Full synthetic benchmark command | about 9 s |
+| Full benchmark command (fresh clone) | about 12 s; Docker about 7 s |
 
 Every true positive was flagged on its violating event. Docker reproduced identical flag hashes. Not measured: real transcripts or speech-to-text.
 
