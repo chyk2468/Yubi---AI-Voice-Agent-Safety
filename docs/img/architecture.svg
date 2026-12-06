@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="Architecture: event sources, tagger, per-customer monitors, flag actions">
+  <style>
+    .sans{font-family:ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+    .mono{font-family:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace}
+    .h{font-size:15px;font-weight:600;fill:#1F2328}
+    .s{font-size:12.5px;fill:#5B6168}
+    .k{font-size:11px;letter-spacing:1.6px;fill:#8A8F95}
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8A8F95"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="1199" height="469" rx="18" fill="#FAFAF8" stroke="#E2DFD8"/>
+
+  <!-- column labels -->
+  <g class="sans k">
+    <text x="40" y="44">EVENTS IN</text>
+    <text x="330" y="44">TAG</text>
+    <text x="630" y="44">CHECK</text>
+    <text x="940" y="44">ACT</text>
+  </g>
+
+  <!-- policy file -->
+  <rect x="330" y="62" width="550" height="44" rx="10" fill="#FFFFFF" stroke="#C9C5BD" stroke-dasharray="5 4"/>
+  <text x="350" y="89" class="mono" font-size="13" fill="#3E5266">policies.json</text>
+  <text x="470" y="89" class="sans s">thresholds · patterns · negations · actions · phrase rules</text>
+  <path d="M450 106V128" stroke="#C9C5BD" stroke-dasharray="4 4" marker-end="url(#a)"/>
+  <path d="M750 106V128" stroke="#C9C5BD" stroke-dasharray="4 4" marker-end="url(#a)"/>
+
+  <!-- sources -->
+  <g class="sans">
+    <rect x="40" y="132" width="220" height="62" rx="10" fill="#FFFFFF" stroke="#D9D5CD"/>
+    <text x="58" y="158" class="h mono" font-size="13.5">POST /events</text>
+    <text x="58" y="179" class="s">live, during the call</text>
+    <rect x="40" y="208" width="220" height="62" rx="10" fill="#FFFFFF" stroke="#D9D5CD"/>
+    <text x="58" y="234" class="h">Recorded JSONL</text>
+    <text x="58" y="255" class="s">post-call audit</text>
+    <rect x="40" y="284" width="220" height="62" rx="10" fill="#FFFFFF" stroke="#D9D5CD"/>
+    <text x="58" y="310" class="h">Benchmark stream</text>
+    <text x="58" y="331" class="s">100k seeded calls</text>
+  </g>
+  <path d="M260 163C295 163 295 239 326 239" fill="none" stroke="#8A8F95" marker-end="url(#a)"/>
+  <path d="M260 239H326" stroke="#8A8F95" marker-end="url(#a)"/>
+  <path d="M260 315C295 315 295 239 326 239" fill="none" stroke="#8A8F95"/>
+
+  <!-- tagger -->
+  <rect x="330" y="132" width="240" height="214" rx="12" fill="#FFFFFF" stroke="#3E5266" stroke-opacity=".55"/>
+  <rect x="330" y="132" width="240" height="40" rx="12" fill="#EEF1F4"/>
+  <rect x="330" y="160" width="240" height="12" fill="#EEF1F4"/>
+  <g class="sans">
+    <text x="350" y="158" class="h">Tagger</text>
+    <text x="350" y="200" class="s">regex tags on each turn</text>
+    <text x="350" y="226" class="s">clause-level negation</text>
+    <text x="350" y="244" class="s" fill="#8A8F95">“we will not sue” stays clean</text>
+    <text x="350" y="268" class="s">output: one bit mask</text>
+    <text x="350" y="294" class="mono" font-size="12" fill="#3E5266">A_SALES | A_SENSITIVE | …</text>
+  </g>
+  <path d="M570 239H626" stroke="#8A8F95" marker-end="url(#a)"/>
+  <text x="598" y="230" class="mono" font-size="11" text-anchor="middle" fill="#8A8F95">tags</text>
+
+  <!-- monitors -->
+  <rect x="630" y="132" width="250" height="214" rx="12" fill="#FFFFFF" stroke="#3E5266" stroke-opacity=".55"/>
+  <rect x="630" y="132" width="250" height="40" rx="12" fill="#EEF1F4"/>
+  <rect x="630" y="160" width="250" height="12" fill="#EEF1F4"/>
+  <g class="sans">
+    <text x="650" y="158" class="h">Per-customer monitors</text>
+    <text x="650" y="200" class="s">finite-state machine per rule</text>
+    <g class="mono" font-size="12" fill="#3E5266">
+      <text x="650" y="228">opted_out      sticky</text>
+      <text x="650" y="248">calls[day]     ≤ 2</text>
+      <text x="650" y="268">open_questions ≤ 8</text>
+    </g>
+    <text x="650" y="298" class="s">phrase rules: tag bit = rule bit</text>
+    <text x="650" y="320" class="s" fill="#8A8F95">O(1) work per event</text>
+  </g>
+
+  <!-- store -->
+  <path d="M755 346V384" stroke="#8A8F95" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="630" y="388" width="250" height="54" rx="10" fill="#FFFFFF" stroke="#D9D5CD"/>
+  <text x="650" y="411" class="sans h" font-size="13.5">SQLite state  <tspan class="s" font-weight="400">(--state)</tspan></text>
+  <text x="650" y="430" class="sans s">survives restarts · LRU in memory</text>
+
+  <!-- flag arrow -->
+  <path d="M880 239H936" stroke="#8C4A3F" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M900 239C918 239 916 163 936 163" fill="none" stroke="#8C4A3F" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M900 239C918 239 916 315 936 315" fill="none" stroke="#8C4A3F" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="890" y="230" class="mono" font-size="11" text-anchor="middle" fill="#8C4A3F">flag</text>
+
+  <!-- outputs -->
+  <g class="sans">
+    <rect x="940" y="132" width="220" height="62" rx="10" fill="#F6EEEB" stroke="#8C4A3F" stroke-opacity=".45"/>
+    <text x="958" y="158" class="mono" font-size="13.5" font-weight="600" fill="#8C4A3F">block_call</text>
+    <text x="958" y="179" class="s">dialer must not connect</text>
+    <rect x="940" y="208" width="220" height="62" rx="10" fill="#EEF1F4" stroke="#3E5266" stroke-opacity=".45"/>
+    <text x="958" y="234" class="mono" font-size="13.5" font-weight="600" fill="#3E5266">escalate</text>
+    <text x="958" y="255" class="s">hand to a human reviewer</text>
+    <rect x="940" y="284" width="220" height="62" rx="10" fill="#EDF2EE" stroke="#4F6B57" stroke-opacity=".45"/>
+    <text x="958" y="310" class="mono" font-size="13.5" font-weight="600" fill="#4F6B57">/feed · dashboard</text>
+    <text x="958" y="331" class="s">every flag, live</text>
+  </g>
+  <text x="940" y="384" class="sans s">Each flag carries rule, evidence,</text>
+  <text x="940" y="402" class="sans s">reason, action and latency (µs).</text>
+</svg>

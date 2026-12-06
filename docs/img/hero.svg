@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Streaming safety auditor for AI voice agents">
+  <style>
+    .sans{font-family:ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+    .mono{font-family:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace}
+  </style>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#ECEAE5" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="18" fill="#FAFAF8" stroke="#E2DFD8"/>
+  <rect x="620" y="24" width="556" height="176" rx="12" fill="url(#grid)"/>
+
+  <!-- title -->
+  <text x="56" y="68" class="sans" font-size="12.5" letter-spacing="2.2" fill="#8A8F95">VIT × YUBI  ·  PROBLEM 4</text>
+  <text x="56" y="114" class="sans" font-size="36" font-weight="600" fill="#1F2328">Streaming safety auditor</text>
+  <text x="56" y="146" class="sans" font-size="17" fill="#5B6168">for AI voice agents. Every call event is checked</text>
+  <text x="56" y="170" class="sans" font-size="17" fill="#5B6168">the moment it arrives, and flagged on the event</text>
+  <text x="56" y="194" class="sans" font-size="17" fill="#5B6168">that breaks the rule.</text>
+
+  <!-- timeline -->
+  <rect x="842" y="104" width="306" height="12" rx="6" fill="#F1E7E3"/>
+  <line x1="650" y1="110" x2="1150" y2="110" stroke="#C9C5BD" stroke-width="1.5"/>
+  <g class="sans" font-size="11.5" text-anchor="middle">
+    <circle cx="670" cy="110" r="6" fill="#FAFAF8" stroke="#3E5266" stroke-width="2"/>
+    <text x="670" y="88" fill="#1F2328">call_start</text>
+    <text x="670" y="138" fill="#8A8F95">10:00</text>
+
+    <circle cx="760" cy="110" r="6" fill="#FAFAF8" stroke="#3E5266" stroke-width="2"/>
+    <text x="760" y="88" fill="#1F2328">agent</text>
+    <text x="760" y="138" fill="#8A8F95">greeting</text>
+
+    <circle cx="850" cy="110" r="6" fill="#3E5266"/>
+    <text x="850" y="88" fill="#1F2328">customer</text>
+    <text x="850" y="138" fill="#3E5266">“stop calling”</text>
+
+    <circle cx="945" cy="110" r="11" fill="none" stroke="#8C4A3F" stroke-opacity=".35" stroke-width="5"/>
+    <circle cx="945" cy="110" r="6" fill="#8C4A3F"/>
+    <text x="945" y="88" fill="#1F2328">agent</text>
+    <text x="945" y="138" fill="#8C4A3F">“limited offer…”</text>
+
+    <circle cx="1035" cy="110" r="6" fill="#FAFAF8" stroke="#3E5266" stroke-width="2"/>
+    <text x="1035" y="88" fill="#1F2328">call_end</text>
+
+    <circle cx="1120" cy="110" r="11" fill="none" stroke="#8C4A3F" stroke-opacity=".35" stroke-width="5"/>
+    <circle cx="1120" cy="110" r="6" fill="#8C4A3F"/>
+    <text x="1120" y="88" fill="#1F2328">call_start</text>
+    <text x="1120" y="138" fill="#8C4A3F">next day</text>
+  </g>
+  <text x="995" y="172" class="mono" font-size="11.5" text-anchor="middle" fill="#8C4A3F">OPT_OUT · block_call  ×2</text>
+  <text x="995" y="189" class="sans" font-size="11" text-anchor="middle" fill="#8A8F95">state: opted_out (sticky)</text>
+
+  <!-- stats -->
+  <line x1="56" y1="228" x2="1144" y2="228" stroke="#E2DFD8"/>
+  <g class="sans">
+    <text x="56"  y="270" font-size="26" font-weight="600" fill="#1F2328">11</text>
+    <text x="96"  y="270" font-size="13" fill="#5B6168">policy rules</text>
+    <text x="300" y="270" font-size="26" font-weight="600" fill="#1F2328">6.7 µs</text>
+    <text x="388" y="270" font-size="13" fill="#5B6168">p50 per event</text>
+    <text x="560" y="270" font-size="26" font-weight="600" fill="#1F2328">111,111</text>
+    <text x="668" y="270" font-size="13" fill="#5B6168">histories verified</text>
+    <text x="840" y="270" font-size="26" font-weight="600" fill="#1F2328">165</text>
+    <text x="890" y="270" font-size="13" fill="#5B6168">tests</text>
+    <text x="970" y="270" font-size="26" font-weight="600" fill="#4F6B57">0</text>
+    <text x="992" y="270" font-size="13" fill="#5B6168">false alarms</text>
+  </g>
+</svg>

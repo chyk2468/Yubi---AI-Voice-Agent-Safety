@@ -28,7 +28,7 @@ Tabbed live app (`python -m src.serve`): overview, calls, alerts, analytics, try
 *Memory.* `call_end` frees per-call state; open questions are capped per customer; with SQLite state, idle customers are evicted from memory and reloaded on demand.
 
 ## 5. Invariants, Concurrency and Edge Conditions
-Detected invariants: any call attempt or pitch after an opt-out; calls outside 09:00–20:59; over two attempts per customer per day; a false human claim in the next agent turn after the customer questions its identity (AI_DISCLOSURE); guaranteed-return claims; sensitive identifiers read back; threats.
+Detected invariants: any call attempt or pitch after an opt-out; calls outside 09:00–20:59; over two attempts per customer per day; a false human claim in the next agent turn after the customer questions its identity (AI_DISCLOSURE); guaranteed-return claims; sensitive identifiers read back; threats; OTP requests, abuse, third-party disclosure and impersonation.
 
 Verification: an independent batch reference restates each rule. Monitors match it on all 111,111 histories of up to five events (exhaustive, bounded) and 800 Hypothesis cases. Interleaving customers never changes results. This proves state isolation, not parallel throughput: the live server serialises auditing behind one lock. Optional git hooks enforce the challenge rules when enabled.
 
