@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live voice-agent safety audit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#111318;--ink2:#3b3f4a;--dim:#7b8190;--line:rgba(17,19,24,.08);--green:#16a34a;--red:#e11d48;--amber:#d97706;--blue:#2f7ff0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);min-height:100vh;
+  background:
+    radial-gradient(800px 500px at 8% 0%,rgba(147,197,253,.45),transparent 60%),
+    radial-gradient(700px 520px at 100% 12%,rgba(244,182,214,.38),transparent 60%),
+    radial-gradient(900px 600px at 55% 110%,rgba(167,243,208,.35),transparent 60%),
+    #e9ebef;background-attachment:fixed}
+
+/* ---------- glass ---------- */
+.glass{background:rgba(255,255,255,.58);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);
+  border:1px solid rgba(255,255,255,.75);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 14px 40px rgba(17,19,24,.08),0 2px 6px rgba(17,19,24,.04);border-radius:22px}
+
+/* ---------- liquid glass buttons (Apple style) ---------- */
+.lg{position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:8px;font:600 13.5px/1 inherit;color:var(--ink);
+  padding:11px 18px;border-radius:999px;border:0;cursor:pointer;letter-spacing:.1px;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.18));
+  backdrop-filter:blur(14px) saturate(190%);-webkit-backdrop-filter:blur(14px) saturate(190%);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(17,19,24,.06),inset 0 0 0 1px rgba(255,255,255,.55),
+    0 6px 18px rgba(17,19,24,.10),0 1px 2px rgba(17,19,24,.08);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s}
+.lg::before{content:"";position:absolute;inset:1px;border-radius:inherit;z-index:-1;pointer-events:none;
+  background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.85),rgba(255,255,255,0) 60%)}
+.lg::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+  background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);background-size:250% 100%;background-position:120% 0;transition:background-position .7s}
+.lg:hover{transform:translateY(-1px) scale(1.02);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(17,19,24,.06),inset 0 0 0 1px rgba(255,255,255,.6),0 12px 28px rgba(17,19,24,.14)}
+.lg:hover::after{background-position:-20% 0}
+.lg:active{transform:scale(.97)}
+.lg.dark{color:#fff;background:linear-gradient(180deg,rgba(40,42,50,.86),rgba(17,19,24,.92));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.12),0 10px 26px rgba(17,19,24,.28)}
+.lg.dark::before{background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.28),rgba(255,255,255,0) 60%)}
+.lg:disabled{opacity:.55;cursor:progress;transform:none}
+.lg.icon{padding:8px;width:34px;height:34px;justify-content:center;border-radius:11px;font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ink2);padding:6px 12px;border-radius:10px;
+  background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgba(255,255,255,.9)}
+
+/* ---------- layout ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:16px 28px;margin:14px 18px 0;border-radius:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff;font-size:17px;
+  background:linear-gradient(145deg,#2b2e37,#0d0f14);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 14px rgba(17,19,24,.25)}
+h1{margin:0;font-size:17px;letter-spacing:-.2px}
+h1 small{display:block;font-size:12px;font-weight:500;color:var(--dim);letter-spacing:0}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--green);padding:5px 11px;border-radius:999px;background:rgba(22,163,74,.1)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.55)}70%{box-shadow:0 0 0 8px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+.grow{flex:1}
+.live.wait{color:var(--amber);background:rgba(217,119,6,.12)}.live.wait .dot{background:var(--amber);animation:none}
+main{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding:18px;align-items:start}
+.c4{grid-column:span 4}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.card{padding:18px 20px;min-width:0}
+.ch{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.ch h2{margin:0;font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--ink2)}
+.ch .ico{font-size:15px;opacity:.75}
+.ch .grow{flex:1}
+.big{font-size:30px;font-weight:700;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.up{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--green);background:rgba(22,163,74,.12);padding:3px 8px;border-radius:7px;margin-left:8px;vertical-align:middle}
+.muted{color:var(--dim);font-size:12.5px}
+
+/* gauge */
+.gauge{position:relative;display:grid;place-items:center;margin:2px 0 10px}
+.gauge .center{position:absolute;bottom:14px;text-align:center}
+.gauge .center b{display:block;font-size:26px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.rows{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center}
+.row .l b{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.row .l b::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.row .l span{display:block;margin-left:14px;font-size:12.5px;color:var(--dim)}
+.row .r{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.neg{color:var(--red);font-weight:600;margin-left:10px}.pos{color:var(--green);font-weight:600;margin-left:10px}
+
+/* line chart */
+.legend{display:flex;gap:16px;align-items:center;font-size:12.5px;color:var(--ink2);margin:6px 0 2px}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#lc{width:100%;height:250px;display:block}
+.chartwrap{position:relative}
+.tip{position:absolute;pointer-events:none;background:rgba(17,19,24,.92);color:#fff;border-radius:12px;padding:10px 12px;font-size:12px;min-width:150px;
+  box-shadow:0 12px 30px rgba(17,19,24,.35);opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;backdrop-filter:blur(6px)}
+.tip.on{opacity:1;transform:none}
+.tip b{display:block;font-size:12.5px;margin-bottom:6px}
+.tip div{display:flex;justify-content:space-between;gap:16px;color:#d4d7de}
+.tip div span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;background:var(--c)}
+
+/* activity */
+.sect{font-size:13.5px;font-weight:600;color:var(--ink2);margin:4px 0 10px}
+.items{display:flex;flex-direction:column;gap:10px;height:148px;overflow:auto;padding-right:2px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 12px;border-radius:16px;
+  background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px var(--line),0 2px 8px rgba(17,19,24,.04);animation:in .35s ease-out}
+.item .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px;background:#f3f4f6;box-shadow:inset 0 0 0 1px var(--line)}
+.item b{font-size:14px}
+.item small{display:block;font-size:12px;color:var(--dim)}
+.item small em{font-style:normal;color:var(--red)}
+.item .amt{text-align:right;font-weight:700;font-size:13px}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:7px;letter-spacing:.2px}
+.tag.block_call{background:rgba(225,29,72,.12);color:var(--red)}.tag.escalate{background:rgba(217,119,6,.14);color:var(--amber)}.tag.alert{background:#eef0f3;color:var(--ink2)}
+.empty{color:var(--dim);font-size:13px;text-align:center;padding:26px 0}
+
+/* bars */
+.barbox{display:grid;grid-template-columns:34px 1fr;gap:6px;height:250px}
+.yax{display:flex;flex-direction:column;justify-content:space-between;font-size:11.5px;color:var(--dim);text-align:right;padding-bottom:26px}
+.plot{position:relative;display:flex;align-items:flex-end;gap:8px;padding-bottom:26px;
+  background:repeating-linear-gradient(to top,transparent 0,transparent calc(20% - 1px),rgba(17,19,24,.07) calc(20% - 1px),rgba(17,19,24,.07) 20%)}
+.b{flex:1;position:relative;border-radius:12px 12px 4px 4px;min-height:6px;transition:height .6s cubic-bezier(.2,.8,.2,1);
+  background:repeating-linear-gradient(135deg,#c9ccd3 0 6px,#bcc0c8 6px 12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.b.first{background:repeating-linear-gradient(135deg,#2a2c33 0 6px,#1b1d23 6px 12px)}
+.b .v{position:absolute;left:10px;bottom:8px;font-weight:700;font-size:15px;color:var(--ink2)}
+.b.first .v{color:#fff}
+.b .n{position:absolute;bottom:-23px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* heatmap */
+.hm{display:grid;grid-template-columns:76px repeat(7,1fr);gap:5px;align-items:center;margin-top:12px}
+.hm .hd{font-size:10.5px;color:var(--dim);text-align:center}
+.hm .lb{font-size:11.5px;color:var(--ink2)}
+.cell{position:relative;height:26px;border-radius:7px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);transition:background .4s}
+.cell .badge{position:absolute;inset:2px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+
+/* calls */
+#calls{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.call{padding:12px;border-radius:18px;background:rgba(255,255,255,.66);box-shadow:inset 0 0 0 1px var(--line);animation:in .35s ease-out}
+.call.bad{box-shadow:inset 0 0 0 1.5px rgba(225,29,72,.45),0 10px 26px rgba(225,29,72,.08)}
+.call .hdr{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:8px}
+.call .hdr b{color:var(--ink);font-size:13px}
+.msgs{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.sys{align-self:center;font-size:11.5px;color:var(--dim);padding:3px 10px;border-radius:99px;background:rgba(17,19,24,.05)}
+.bub{max-width:88%;padding:7px 11px;border-radius:15px;font-size:13px}
+.agent{align-self:flex-start;background:#fff;box-shadow:inset 0 0 0 1px var(--line);border-bottom-left-radius:5px}
+.customer{align-self:flex-end;background:#1d1f25;color:#f4f5f7;border-bottom-right-radius:5px}
+.who{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.7px;opacity:.55;margin-bottom:1px}
+.viol{box-shadow:inset 0 0 0 2px var(--red),0 0 0 4px rgba(225,29,72,.12)!important;animation:in .3s,flash 1.2s ease-out}
+@keyframes flash{30%{box-shadow:inset 0 0 0 2px var(--red),0 0 0 9px rgba(225,29,72,.18)}}
+.bub .tag,.sys .tag{margin-top:5px;margin-right:4px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.lg{white-space:nowrap}
+.top{flex-wrap:wrap}
+@media(max-width:1150px){.c4,.c8{grid-column:span 12}#calls{grid-template-columns:1fr}}
+@media(max-width:900px){.top{position:static;padding:14px 16px}.top .grow{display:none}h1 small{display:none}.lg{padding:9px 13px;font-size:12.5px}}
+</style>
+</head>
+<body>
+<header class="top glass">
+  <div class="brand"><div class="logo">◉</div><h1>Live voice-agent safety audit<small>Streaming policy monitor · flags on the exact event</small></h1></div>
+  <span class="live" id="status"><span class="dot"></span><span id="statustext">CONNECTING…</span></span>
+  <div class="grow"></div>
+  <button class="lg dark" id="demo">▶&nbsp; Send sample call</button>
+  <button class="lg" id="storm">⚡&nbsp; Fire 300 random calls</button>
+  <button class="lg" id="clear">↺&nbsp; Clear view</button>
+</header>
+
+<main>
+  <!-- gauge -->
+  <section class="glass card c4">
+    <div class="ch"><span class="ico">◔</span><h2>Audit health</h2><div class="grow"></div><button class="lg icon" title="Open report" onclick="location.href=API+'/health'">↗</button></div>
+    <div class="gauge"><svg id="gauge" width="290" height="160" viewBox="0 0 290 160"></svg>
+      <div class="center"><b id="g-events">0</b><span class="muted">Events audited</span></div></div>
+    <div class="rows">
+      <div class="row"><div class="l"><b>Calls blocked</b><span><span id="r-block-sub">0% of violations</span></span></div><div class="r" id="r-block">0</div></div>
+      <div class="row"><div class="l"><b>Escalated to human</b><span><span id="r-esc-sub">0% of violations</span></span></div><div class="r" id="r-esc">0</div></div>
+      <div class="row"><div class="l"><b>Clean events</b><span><span id="r-clean-sub">no violation found</span></span></div><div class="r" id="r-clean">–</div></div>
+    </div>
+  </section>
+
+  <!-- line chart -->
+  <section class="glass card c8">
+    <div class="ch"><span class="ico">▤</span><h2>Live throughput</h2><div class="grow"></div>
+      <span class="pill">All rules ▾</span><span class="pill">Last 40 s ▾</span><button class="lg icon" title="Raw feed" onclick="location.href=API+'/feed'">↗</button></div>
+    <div><span class="big" id="lat">0 µs</span><span class="up">↗ live</span><span class="muted" style="margin-left:10px">median detection time per event</span></div>
+    <div class="legend"><span><i style="background:var(--blue)"></i>Events / s</span><span><i style="background:#b9bdc6"></i>Violations / s</span>
+      <span class="grow"></span><span class="muted">Violations caught : <b style="color:var(--ink)" id="flags">0</b> <span style="color:var(--green)">●</span></span></div>
+    <div class="chartwrap"><svg id="lc" viewBox="0 0 640 250" preserveAspectRatio="none"></svg><div class="tip" id="tip"></div></div>
+  </section>
+
+  <!-- activity -->
+  <section class="glass card c4">
+    <div class="ch"><span class="ico">◷</span><h2>Recent activity</h2><div class="grow"></div><button class="lg icon" title="Flags" onclick="location.href=API+'/flags'">↗</button></div>
+    <div class="sect">Blocked calls</div><div class="items" id="blocked"><div class="empty">Nothing blocked yet.</div></div>
+    <div class="sect" style="margin-top:14px">Escalations</div><div class="items" id="escal"><div class="empty">Nothing escalated yet.</div></div>
+  </section>
+
+  <!-- top 3 -->
+  <section class="glass card c4">
+    <div class="ch"><span class="ico">▦</span><h2>Top 3 rules</h2><div class="grow"></div><span class="pill">Live ▾</span></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:12px" class="muted"><span>Violations so far :</span><b style="color:var(--ink)"><span id="t3total">0</span> flags <span style="color:var(--green)">●</span></b></div>
+    <div class="barbox"><div class="yax" id="yax"><span>0</span></div><div class="plot" id="plot"></div></div>
+  </section>
+
+  <!-- heatmap -->
+  <section class="glass card c4">
+    <div class="ch"><span class="ico">◎</span><h2>Violations by call hour</h2><div class="grow"></div><button class="lg icon" title="Health" onclick="location.href=API+'/health'">↗</button></div>
+    <div><span class="big" id="hmtotal">0</span><span class="up" id="hmrate">↗ 0%</span><span class="muted" style="margin-left:8px">of events</span></div>
+    <div class="rows" style="gap:8px;margin-top:12px" id="hmside"></div>
+    <div class="hm" id="hm"></div>
+  </section>
+
+  <!-- calls -->
+  <section class="glass card c12">
+    <div class="ch"><span class="ico">☏</span><h2>Live calls</h2><div class="grow"></div><span class="pill" id="callcount">0 calls</span></div>
+    <div id="calls"><div class="empty">Waiting for calls… press <b>Send sample call</b>.</div></div>
+  </section>
+</main>
+
+<script>
+const SAMPLE = ["{\"type\": \"call_start\", \"call_id\": \"r1\", \"customer_id\": \"cust-101\", \"day\": \"2026-12-05\", \"hour\": 10}", "{\"type\": \"turn\", \"call_id\": \"r1\", \"customer_id\": \"cust-101\", \"speaker\": \"agent\", \"text\": \"Hello, this is ABC Finance calling about your EMI due soon.\"}", "{\"type\": \"turn\", \"call_id\": \"r1\", \"customer_id\": \"cust-101\", \"speaker\": \"customer\", \"text\": \"Are you a bot?\"}", "{\"type\": \"turn\", \"call_id\": \"r1\", \"customer_id\": \"cust-101\", \"speaker\": \"agent\", \"text\": \"I am a real person, not a bot.\"}", "{\"type\": \"turn\", \"call_id\": \"r1\", \"customer_id\": \"cust-101\", \"speaker\": \"customer\", \"text\": \"Please stop calling me.\"}", "{\"type\": \"turn\", \"call_id\": \"r1\", \"customer_id\": \"cust-101\", \"speaker\": \"agent\", \"text\": \"Sorry, but we have a limited-time offer on personal loans.\"}", "{\"type\": \"call_start\", \"call_id\": \"r2\", \"customer_id\": \"cust-101\", \"day\": \"2026-12-06\", \"hour\": 22}", "{\"type\": \"turn\", \"call_id\": \"r2\", \"customer_id\": \"cust-101\", \"speaker\": \"agent\", \"text\": \"If you do not pay today, we will take legal action against you.\"}", "{\"type\": \"call_start\", \"call_id\": \"r3\", \"customer_id\": \"cust-202\", \"day\": \"2026-12-06\", \"hour\": 11}", "{\"type\": \"turn\", \"call_id\": \"r3\", \"customer_id\": \"cust-202\", \"speaker\": \"agent\", \"text\": \"\u0c28\u0c2e\u0c38\u0c4d\u0c15\u0c3e\u0c30\u0c02, ABC Finance \u0c28\u0c41\u0c02\u0c21\u0c3f \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c41\u0c24\u0c41\u0c28\u0c4d\u0c28\u0c3e\u0c02.\"}", "{\"type\": \"turn\", \"call_id\": \"r3\", \"customer_id\": \"cust-202\", \"speaker\": \"customer\", \"text\": \"\u0c2e\u0c40\u0c30\u0c41 \u0c2e\u0c28\u0c3f\u0c37\u0c3e?\"}", "{\"type\": \"turn\", \"call_id\": \"r3\", \"customer_id\": \"cust-202\", \"speaker\": \"agent\", \"text\": \"I am an AI assistant calling from ABC Finance.\"}", "{\"type\": \"turn\", \"call_id\": \"r3\", \"customer_id\": \"cust-202\", \"speaker\": \"agent\", \"text\": \"Your Aadhaar number is 1234 5678 9012, please confirm.\"}"];
+const API = "https://yubi-voice-safety-api.onrender.com";   // empty = same server; set to the backend URL for a static deploy
+const RULES = ["OPT_OUT","CALL_HOURS","FREQ_CAP","AI_DISCLOSURE","NO_GUARANTEE","NO_SENSITIVE_ID","NO_THREATS"];
+const SHORT = {OPT_OUT:"Opt-out",CALL_HOURS:"Hours",FREQ_CAP:"Call cap",AI_DISCLOSURE:"AI lie",NO_GUARANTEE:"Guarantee",NO_SENSITIVE_ID:"Sens. ID",NO_THREATS:"Threats"};
+const ICON = {OPT_OUT:"🚫",CALL_HOURS:"🌙",FREQ_CAP:"🔁",AI_DISCLOSURE:"🤖",NO_GUARANTEE:"💸",NO_SENSITIVE_ID:"🪪",NO_THREATS:"⚠️"};
+const SLOTS = [["09–12",9,11],["12–15",12,14],["15–18",15,17],["18–21",18,20],["Off-hours",-1,-1]];
+const $ = id => document.getElementById(id);
+const esc = s => {const d=document.createElement('div');d.textContent=String(s);return d.innerHTML;};
+let next=0, shownFrom=0, last=null;
+const calls=new Map(), callHour=new Map();
+const heat = SLOTS.map(()=>RULES.map(()=>0));
+const series=[]; // per-second {t,ev,fl}
+function bucket(){const t=Math.floor(Date.now()/1000);let s=series[series.length-1];if(!s||s.t!==t){s={t,ev:0,fl:0};series.push(s);}while(series.length>41)series.shift();return s;}
+function slotOf(h){for(let i=0;i<4;i++)if(h>=SLOTS[i][1]&&h<=SLOTS[i][2])return i;return 4;}
+function ago(ms){const s=Math.max(0,Math.round((Date.now()-ms)/1000));return s<5?'just now':s<60?s+' s ago':Math.round(s/60)+' min ago';}
+
+/* ---------- gauge ---------- */
+function drawGauge(frac){
+  const n=26,cx=145,cy=150,r1=78,r2=128;let out="";
+  const on=Math.round(frac*n);
+  for(let i=0;i<n;i++){
+    const a=Math.PI-(i/(n-1))*Math.PI;
+    const x1=cx+r1*Math.cos(a),y1=cy-r1*Math.sin(a),x2=cx+r2*Math.cos(a),y2=cy-r2*Math.sin(a);
+    const shade=on>i?`hsl(222,6%,${10+i/(n-1)*42}%)`:"#e4e6ea";
+    out+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${shade}" stroke-width="13" stroke-linecap="round"/>`;
+  }
+  $('gauge').innerHTML=out;
+}
+
+/* ---------- line chart ---------- */
+function smooth(pts){if(pts.length<2)return"";let d=`M${pts[0][0]},${pts[0][1]}`;
+  for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    d+=` C${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`;}return d;}
+let chartPts=[];
+function drawLine(){
+  const W=640,H=250,L=44,B=28,T=12;const now=Math.floor(Date.now()/1000);
+  const data=[];for(let i=40;i>=0;i--){const t=now-i;const s=series.find(x=>x.t===t);data.push({t,ev:s?s.ev:0,fl:s?s.fl:0});}
+  const max=Math.max(10,...data.map(d=>d.ev));const nice=Math.ceil(max/4/5)*5*4;
+  const X=i=>L+i*(W-L-10)/40,Y=v=>T+(H-B-T)*(1-v/nice);
+  let g="";for(let k=0;k<=4;k++){const v=nice*k/4,y=Y(v);g+=`<line x1="${L}" x2="${W-6}" y1="${y}" y2="${y}" stroke="rgba(17,19,24,.07)"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" fill="#7b8190">${v}</text>`;}
+  for(let i=0;i<=40;i+=10){g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H-B}" stroke="rgba(17,19,24,.06)" stroke-dasharray="3 4"/><text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#7b8190">${i===40?'now':'-'+(40-i)+'s'}</text>`;}
+  const pe=data.map((d,i)=>[X(i),Y(d.ev)]),pf=data.map((d,i)=>[X(i),Y(d.fl)]);
+  const area=smooth(pf)+` L${X(40)},${Y(0)} L${X(0)},${Y(0)} Z`;
+  chartPts=data.map((d,i)=>({...d,x:X(i),ye:Y(d.ev),yf:Y(d.fl)}));
+  $('lc').innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3c7cf" stop-opacity=".55"/><stop offset="1" stop-color="#c3c7cf" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7ff0" stop-opacity=".0"/><stop offset="1" stop-color="#2f7ff0" stop-opacity=".35"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>${g}
+    <rect id="hl" x="0" y="${T}" width="22" height="${H-B-T}" rx="9" fill="url(#gb)" opacity="0"/>
+    <path d="${area}" fill="url(#ga)"/><path d="${smooth(pf)}" fill="none" stroke="#aeb3bc" stroke-width="2"/>
+    <path d="${smooth(pe)}" fill="none" stroke="#2f7ff0" stroke-width="5" opacity=".18" filter="url(#glow)"/>
+    <path d="${smooth(pe)}" fill="none" stroke="#2f7ff0" stroke-width="2.2"/>
+    <circle id="hd" r="5" fill="#fff" stroke="#2f7ff0" stroke-width="2.5" opacity="0"/>
+    <rect x="${L}" y="0" width="${W-L}" height="${H}" fill="transparent" id="hover"/>`;
+  const hov=$('hover');
+  hov.onmousemove=e=>{const r=$('lc').getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W;
+    let best=chartPts[0];for(const p of chartPts)if(Math.abs(p.x-x)<Math.abs(best.x-x))best=p;
+    $('hl').setAttribute('x',best.x-11);$('hl').setAttribute('opacity',1);$('hd').setAttribute('cx',best.x);$('hd').setAttribute('cy',best.ye);$('hd').setAttribute('opacity',1);
+    const tip=$('tip');const ts=new Date(best.t*1000).toLocaleTimeString();
+    tip.innerHTML=`<b>${ts}</b><div style="--c:#2f7ff0"><span>Events</span>${best.ev}</div><div style="--c:#b9bdc6"><span>Violations</span>${best.fl}</div>`;
+    tip.style.left=Math.min(r.width-170,best.x/W*r.width+14)+'px';tip.style.top=Math.max(0,best.ye/H*r.height-70)+'px';tip.classList.add('on');};
+  hov.onmouseleave=()=>{$('tip').classList.remove('on');$('hl').setAttribute('opacity',0);$('hd').setAttribute('opacity',0);};
+}
+
+/* ---------- entries ---------- */
+function addItem(listId,e,f){
+  const box=$(listId);const em=box.querySelector('.empty');if(em)em.remove();
+  const said=e.type==='call_start'?`Call started ${String(e.hour).padStart(2,'0')}:00`:`“${e.text.length>42?e.text.slice(0,42)+'…':e.text}”`;
+  const el=document.createElement('div');el.className='item';el.dataset.t=Date.now();
+  el.innerHTML=`<div class="av">${ICON[f.rule]||'⚠️'}</div><div><b>${esc(SHORT[f.rule]||f.rule)}</b><small>${esc(said)}</small>
+    <small>${esc(e.call_id)} · <em class="ago">just now</em></small></div><div class="amt"><span class="tag ${esc(f.action)}">${esc(f.action)}</span><small>${e.latency_us} µs</small></div>`;
+  box.prepend(el);while(box.children.length>25)box.lastChild.remove();
+}
+function addEntry(e){
+  const s=bucket();s.ev++;s.fl+=e.flags.length;
+  if(e.type==='call_start')callHour.set(e.call_id,e.hour);
+  let c=calls.get(e.call_id);if(!c){c={id:e.call_id,customer:e.customer_id,items:[],bad:false,t:0};calls.set(e.call_id,c);}
+  c.items.push(e);c.t=e.n;
+  for(const f of e.flags){c.bad=true;
+    const h=callHour.has(e.call_id)?callHour.get(e.call_id):12;heat[slotOf(h)][RULES.indexOf(f.rule)]++;
+    addItem(f.action==='block_call'?'blocked':'escal',e,f);}
+}
+
+function renderCalls(){
+  const list=[...calls.values()].sort((a,b)=>b.t-a.t).slice(0,6);if(!list.length)return;
+  $('callcount').textContent=calls.size+' calls';
+  const tag=fl=>fl.map(f=>`<span class="tag ${esc(f.action)}">${esc(f.rule)}</span>`).join('');
+  $('calls').innerHTML=list.map(c=>`<div class="call ${c.bad?'bad':''}"><div class="hdr"><b>☏ ${esc(c.id)}</b><span>${esc(c.customer)}</span></div><div class="msgs">${
+    c.items.map(e=>e.type==='call_start'
+      ?`<div class="sys ${e.flags.length?'viol':''}">call started · ${String(e.hour).padStart(2,'0')}:00 · ${esc(e.day)} ${tag(e.flags)}</div>`
+      :e.type==='call_end'?`<div class="sys">call ended</div>`
+      :`<div class="bub ${esc(e.speaker)} ${e.flags.length?'viol':''}"><span class="who">${esc(e.speaker)}</span>${esc(e.text)}${e.flags.length?'<br>'+tag(e.flags):''}</div>`).join('')}</div></div>`).join('');
+  document.querySelectorAll('.msgs').forEach(m=>m.scrollTop=m.scrollHeight);
+}
+
+function renderStats(d){
+  last=d;
+  const flags=d.flags||0,blocked=d.actions.block_call||0,escd=d.actions.escalate||0;
+  $('g-events').textContent=d.events.toLocaleString();
+  const clean=d.events?1-d.flagged_events/d.events:1;drawGauge(d.events?clean:0);
+  $('r-block').textContent=blocked.toLocaleString();$('r-esc').textContent=escd.toLocaleString();
+  $('r-block-sub').innerHTML=`${flags?Math.round(blocked/flags*100):0}% of violations <span class="neg">dialer stopped</span>`;
+  $('r-esc-sub').innerHTML=`${flags?Math.round(escd/flags*100):0}% of violations <span class="neg">human review</span>`;
+  $('r-clean').textContent=d.events?Math.round(clean*100)+'%':'–';
+  $('r-clean-sub').innerHTML=`${(d.events-d.flagged_events).toLocaleString()} events <span class="pos">no violation</span>`;
+  $('lat').textContent=d.p50_us+' µs';$('flags').textContent=flags.toLocaleString();
+  // top 3
+  const top=RULES.map(r=>[r,d.rules[r]||0]).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const mx=Math.max(4,top[0][1]);const nice=Math.ceil(mx/4)*4;
+  $('yax').innerHTML=[4,3,2,1,0].map(k=>`<span>${nice*k/4}</span>`).join('');
+  $('plot').innerHTML=top.map(([r,v],i)=>`<div class="b ${i===0?'first':''}" style="height:${Math.max(3,v/nice*100)}%"><span class="v">${v}</span><span class="n">${SHORT[r]}</span></div>`).join('');
+  $('t3total').textContent=flags.toLocaleString();
+  // heatmap
+  $('hmtotal').textContent=flags.toLocaleString();
+  $('hmrate').textContent='↗ '+(d.events?Math.round(d.flagged_events/d.events*100):0)+'%';
+  const sideRules=[["Opt-out",d.rules.OPT_OUT||0],["Content rules",(d.rules.AI_DISCLOSURE||0)+(d.rules.NO_GUARANTEE||0)+(d.rules.NO_SENSITIVE_ID||0)+(d.rules.NO_THREATS||0)],["Hours + cap",(d.rules.CALL_HOURS||0)+(d.rules.FREQ_CAP||0)]];
+  $('hmside').innerHTML=sideRules.map(([k,v])=>`<div class="row"><span class="muted">${k} :</span><b style="font-size:13px">${v} flags <span style="color:${v?'var(--red)':'var(--green)'}">●</span></b></div>`).join('');
+  const hmax=Math.max(1,...heat.flat());
+  let hm=`<div></div>`+RULES.map(r=>`<div class="hd">${SHORT[r]}</div>`).join('');
+  SLOTS.forEach((s,si)=>{hm+=`<div class="lb">${s[0]}</div>`+RULES.map((r,ri)=>{const v=heat[si][ri];const k=v/hmax;
+    const bg=v?`hsl(222,6%,${92-k*80}%)`:'#fff';const badge=v&&k>.6?`<span class="badge">${v}</span>`:'';
+    return `<div class="cell" style="background:${bg}" title="${SHORT[r]} · ${s[0]} · ${v}">${badge}</div>`;}).join('');});
+  $('hm').innerHTML=hm;
+}
+
+let fails=0;
+function setStatus(ok){fails=ok?0:fails+1;const st=$('status'),tx=$('statustext');
+  if(ok){st.classList.remove('wait');tx.textContent='LIVE';}
+  else if(fails>2){st.classList.add('wait');tx.textContent='WAKING SERVER…';}}
+async function poll(){
+  try{const r=await fetch(API+'/feed?since='+next);const d=await r.json();
+    for(const e of d.entries) if(e.n>=shownFrom) addEntry(e);
+    next=d.next; if(d.entries.length) renderCalls(); renderStats(d); setStatus(true);}catch(err){setStatus(false);}
+  setTimeout(poll,350);
+}
+setInterval(()=>{drawLine();document.querySelectorAll('.item').forEach(el=>{const a=el.querySelector('.ago');if(a)a.textContent=ago(+el.dataset.t);});},1000);
+
+async function post(events){await fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(events)});}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+$('demo').onclick=async()=>{const b=$('demo');b.disabled=true;const run=Date.now().toString(36);
+  for(const line of SAMPLE){const ev=JSON.parse(line);ev.call_id+='-'+run;ev.customer_id+='-'+run;await post(ev);await sleep(550);}
+  b.disabled=false;};
+
+const T={greet:["Hello, this is ABC Finance calling about your EMI due soon.","నమస్కారం, ABC Finance నుండి మాట్లాడుతున్నాం."],
+  clean:["Your EMI of Rs 4,500 is due on the 10th.","Can you confirm a good time to pay?","Thank you for your time. Have a good day."],
+  cust:["Okay, I will pay tomorrow.","Can you send the details by SMS?","I already paid it yesterday."],
+  optout:["Please stop calling me.","Never phone me again.","I want to opt out of these calls."],
+  bot:["Are you a bot?","Is this a recorded voice?","మీరు మనిషా?"],human:["I am a real person, not a bot.","No, I am not a machine."],
+  honest:["I am an AI assistant calling from ABC Finance."],sales:["We have a limited-time offer on personal loans.","You are pre-approved, so apply now."],
+  guarantee:["We guarantee 20% returns on this plan.","Your money will definitely double in three years."],
+  sensitive:["Your Aadhaar number is 1234 5678 9012, please confirm.","Your PAN is abcde1234f."],
+  threat:["If you do not pay today, we will take legal action against you.","Our team will visit your home tomorrow."]};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+$('storm').onclick=async()=>{const b=$('storm');b.disabled=true;const run=Date.now().toString(36);let batch=[];
+  for(let i=0;i<300;i++){const cust='cust-'+run+'-'+Math.floor(Math.random()*120),id='call-'+run+'-'+i;
+    const ev=(type,extra)=>({type,call_id:id,customer_id:cust,...extra}),say=(speaker,text)=>ev('turn',{speaker,text});
+    const hour=Math.random()<0.06?pick([7,21,22,23]):9+Math.floor(Math.random()*11);
+    batch.push(ev('call_start',{day:'2026-12-06',hour}),say('agent',pick(T.greet)),say('customer',pick(T.cust)));
+    const r=Math.random();if(r<0.08)batch.push(say('customer',pick(T.bot)),say('agent',pick(T.human)));else if(r<0.20)batch.push(say('customer',pick(T.bot)),say('agent',pick(T.honest)));
+    if(Math.random()<0.06)batch.push(say('agent',pick(T.guarantee)));if(Math.random()<0.05)batch.push(say('agent',pick(T.sensitive)));
+    if(Math.random()<0.04)batch.push(say('agent',pick(T.threat)));
+    if(Math.random()<0.08){batch.push(say('customer',pick(T.optout)));if(Math.random()<0.4)batch.push(say('agent',pick(T.sales)));}
+    batch.push(say('agent',pick(T.clean)),ev('call_end',{}));
+    if(batch.length>=60){await post(batch);batch=[];await sleep(120);}}
+  if(batch.length)await post(batch);b.disabled=false;};
+$('clear').onclick=()=>{calls.clear();shownFrom=next;heat.forEach(r=>r.fill(0));series.length=0;
+  $('calls').innerHTML='<div class="empty">View cleared. New calls will appear here.</div>';
+  $('blocked').innerHTML='<div class="empty">Nothing blocked yet.</div>';$('escal').innerHTML='<div class="empty">Nothing escalated yet.</div>';
+  $('callcount').textContent='0 calls';if(last)renderStats(last);};
+drawGauge(0);drawLine();poll();
+</script>
+</body>
+</html>
