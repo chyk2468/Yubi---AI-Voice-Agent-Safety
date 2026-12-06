@@ -28,6 +28,9 @@ MAX_KEPT_FLAGS = 10_000
 SAMPLE = Path(__file__).resolve().parents[1] / "samples" / "recorded_calls.jsonl"
 
 
+MAX_KEPT_EVENTS = 5_000
+
+
 class LiveAuditor:
     def __init__(self, state_path=None):
         self.auditor = Auditor(state_path=state_path)
@@ -35,6 +38,12 @@ class LiveAuditor:
         self.flags: list[dict] = []
         self.dropped = 0          # flags trimmed from memory (their numbers stay valid)
         self.events = 0
+        self.log: list[dict] = []  # recent events with their flags, for the live page
+        self.log_dropped = 0
+        self.rule_counts: dict[str, int] = {}
+        self.action_counts = {"block_call": 0, "escalate": 0, "alert": 0}
+        self.recent_latency: list[float] = []
+        self.flagged_events = 0
 
     def submit(self, events: list[dict]) -> list[dict]:
         for i, event in enumerate(events):
@@ -45,22 +54,51 @@ class LiveAuditor:
                 started = perf_counter_ns()
                 mask = self.auditor.ingest(event)
                 elapsed = perf_counter_ns() - started
+                entry = {"n": self.events, "type": event["type"], "call_id": event["call_id"],
+                         "customer_id": event["customer_id"], "latency_us": round(elapsed / 1000, 1), "flags": []}
+                if event["type"] == "call_start":
+                    entry.update(day=event["day"], hour=event["hour"])
+                else:
+                    entry.update(speaker=event["speaker"], text=event["text"])
                 for rule in rule_names(mask):
                     record = evidence(event, rule, self.events, elapsed)
                     record["flag_no"] = self.dropped + len(self.flags)
                     self.flags.append(record)
                     raised.append(record)
+                    entry["flags"].append({"rule": rule, "action": record["action"], "why": record["why"]})
+                    self.rule_counts[rule] = self.rule_counts.get(rule, 0) + 1
+                    self.action_counts[record["action"]] = self.action_counts.get(record["action"], 0) + 1
+                if entry["flags"]:
+                    self.flagged_events += 1
+                self.log.append(entry)
+                self.recent_latency.append(elapsed / 1000)
                 self.events += 1
             if len(self.flags) > MAX_KEPT_FLAGS:
                 cut = len(self.flags) - MAX_KEPT_FLAGS
                 del self.flags[:cut]
                 self.dropped += cut
+            if len(self.log) > MAX_KEPT_EVENTS:
+                cut = len(self.log) - MAX_KEPT_EVENTS
+                del self.log[:cut]
+                self.log_dropped += cut
+            del self.recent_latency[:-2000]
         return raised
 
     def since(self, n: int) -> dict:
         with self.lock:
             start = max(0, n - self.dropped)
             return {"next": self.dropped + len(self.flags), "events": self.events, "flags": self.flags[start:]}
+
+    def feed(self, n: int) -> dict:
+        """Events (with their flags) since event number n, plus running totals for the live page."""
+        with self.lock:
+            start = max(0, n - self.log_dropped)
+            lat = sorted(self.recent_latency)
+            p50 = round(lat[len(lat) // 2], 1) if lat else 0.0
+            return {"next": self.log_dropped + len(self.log), "events": self.events,
+                    "flags": self.dropped + len(self.flags), "flagged_events": self.flagged_events,
+                    "rules": dict(self.rule_counts),
+                    "actions": dict(self.action_counts), "p50_us": p50, "entries": self.log[start:start + 500]}
 
 
 def make_handler(live: LiveAuditor, sample_lines: list[str]):
@@ -84,12 +122,12 @@ def make_handler(live: LiveAuditor, sample_lines: list[str]):
                 return self._send(200, page, "text/html")
             if url.path == "/health":
                 return self._send(200, {"ok": True, "events": live.events})
-            if url.path == "/flags":
+            if url.path in ("/flags", "/feed"):
                 try:
                     n = int(parse_qs(url.query).get("since", ["0"])[0])
                 except ValueError:
                     return self._send(400, {"error": "since must be an integer"})
-                return self._send(200, live.since(n))
+                return self._send(200, live.since(n) if url.path == "/flags" else live.feed(n))
             return self._send(404, {"error": "not found"})
 
         def do_POST(self):
@@ -143,40 +181,8 @@ def main(argv=None) -> int:
     return 0
 
 
-_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Live voice-agent safety audit</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><style>
-body{font:14px/1.45 system-ui,Segoe UI,sans-serif;margin:0;background:#f6f7f9;color:#1d2330}
-header{background:#1d2330;color:#fff;padding:16px 24px}h1{margin:0;font-size:19px}
-main{padding:18px 24px;display:grid;gap:14px}.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-button{background:#2f6fde;color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
-.stat{background:#fff;border-radius:8px;padding:8px 12px;box-shadow:0 1px 2px #0001}
-.flag{background:#fff;border-left:4px solid #d9534f;border-radius:6px;padding:8px 10px;margin:6px 0;
-font-family:Consolas,monospace;font-size:12.5px;animation:in .3s}
-.a{display:inline-block;padding:1px 6px;border-radius:4px;color:#fff;font-size:11px;margin-left:6px}
-.block_call{background:#b52b27}.escalate{background:#d98a00}.alert{background:#5b6475}
-@keyframes in{from{opacity:0;transform:translateX(-8px)}to{opacity:1}}</style></head>
-<body><header><h1>Live voice-agent safety audit</h1></header><main>
-<div class="bar"><button id="demo">Send sample call</button>
-<span class="stat">events audited: <b id="events">0</b></span><span class="stat">flags: <b id="count">0</b></span></div>
-<div id="feed"></div></main>
-<script>
-const SAMPLE = __SAMPLE__; let next = 0;
-function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
-async function poll(){
-  try{const r=await fetch('/flags?since='+next);const d=await r.json();
-    document.getElementById('events').textContent=d.events;
-    for(const f of d.flags){const el=document.createElement('div');el.className='flag';
-      el.innerHTML=`<b>${esc(f.rule)}</b><span class="a ${esc(f.action)}">${esc(f.action)}</span> &middot; call ${esc(f.call_id)} &middot; ${f.latency_us} &micro;s<br>${esc(f.evidence)}<br><span style="color:#5b6475">${esc(f.why)}</span>`;
-      document.getElementById('feed').prepend(el);}
-    next=d.next;document.getElementById('count').textContent=next;}catch(e){}
-  setTimeout(poll,500);}
-document.getElementById('demo').onclick=async()=>{
-  const run=Date.now().toString(36);
-  for(const line of SAMPLE){const ev=JSON.parse(line);ev.call_id=ev.call_id+'-'+run;ev.customer_id=ev.customer_id+'-'+run;
-    await fetch('/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ev)});
-    await new Promise(r=>setTimeout(r,350));}};
-poll();
-</script></body></html>"""
+_PAGE = (Path(__file__).with_name("live.html")).read_text(encoding="utf-8")
+
 
 
 if __name__ == "__main__":
