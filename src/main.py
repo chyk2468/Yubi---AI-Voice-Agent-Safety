@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from .generator import Config
-from .pipeline import RULES, environment, run
+from .pipeline import RULES, audit_file, environment, run
 
 
 def main(argv=None) -> int:
@@ -19,9 +19,20 @@ def main(argv=None) -> int:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out", type=Path, default=Path("out"))
     parser.add_argument("--print-flags", type=int, default=8, help="flags to print live")
+    parser.add_argument("--input", type=Path, help="audit recorded calls from a JSONL file instead of the benchmark")
     args = parser.parse_args(argv)
 
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.input is not None:
+        with open(args.out / "recorded_flags.jsonl", "w", encoding="utf-8") as sink:
+            result = audit_file(args.input, flags_sink=sink, print_first=args.print_flags)
+        (args.out / "recorded_report.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        print(f"\naudited {result['events']} events from {args.input}")
+        for rule, n in result["flags_per_rule"].items():
+            print(f"  {rule:<16}{n:>6}")
+        print(f"flags with evidence: {args.out / 'recorded_flags.jsonl'}")
+        return 0
+
     with open(args.out / "flags.jsonl", "w", encoding="utf-8") as sink:
         in_distribution = run(Config(calls=args.calls, seed=args.seed, variant="train"),
                               print_first=args.print_flags, flags_sink=sink)

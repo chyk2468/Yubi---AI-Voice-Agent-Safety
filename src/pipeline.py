@@ -67,6 +67,62 @@ def run(cfg: Config, print_first: int = 0, flags_sink=None, semantic: bool | Non
     return _score(cfg, calls, index, truth, flags, latencies, digest, wall_s)
 
 
+REQUIRED_KEYS = {"call_start": ("call_id", "customer_id", "day", "hour"),
+                 "turn": ("call_id", "customer_id", "speaker", "text")}
+
+
+def read_events(path):
+    """Yield events from a JSONL file (one event per line), in file order.
+
+    Raises ValueError naming the line number for malformed input, so a bad export fails
+    loudly instead of being audited silently.
+    """
+    with open(path, encoding="utf-8") as f:
+        for number, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"{path}:{number}: not valid JSON ({exc.msg})") from None
+            kind = event.get("type")
+            if kind not in REQUIRED_KEYS:
+                raise ValueError(f"{path}:{number}: type must be 'call_start' or 'turn'")
+            missing = [k for k in REQUIRED_KEYS[kind] if k not in event]
+            if missing:
+                raise ValueError(f"{path}:{number}: missing {', '.join(missing)}")
+            if kind == "turn" and event["speaker"] not in ("agent", "customer"):
+                raise ValueError(f"{path}:{number}: speaker must be 'agent' or 'customer'")
+            if kind == "call_start" and not (isinstance(event["hour"], int) and 0 <= event["hour"] <= 23):
+                raise ValueError(f"{path}:{number}: hour must be an integer 0-23")
+            yield event
+
+
+def audit_file(path, flags_sink=None, print_first: int = 20, semantic: bool | None = None) -> dict:
+    """Audit recorded calls (post-call mode). Same engine and same per-event flags as live mode."""
+    auditor = Auditor(semantic=semantic)
+    counts = {rule: 0 for rule in RULES}
+    latencies = array("q")
+    printed = 0
+    index = 0
+    for event in read_events(path):
+        started = perf_counter_ns()
+        mask = auditor.ingest(event)
+        elapsed = perf_counter_ns() - started
+        latencies.append(elapsed)
+        for rule in rule_names(mask):
+            counts[rule] += 1
+            record = evidence(event, rule, index, elapsed)
+            if flags_sink is not None:
+                flags_sink.write(json.dumps(record, ensure_ascii=False) + "\n")
+            if printed < print_first:
+                print(f"FLAG  {record['call_id']}  {rule}  |  {record['evidence']}")
+                printed += 1
+        index += 1
+    return {"source": str(path), "events": index, "flags_per_rule": counts,
+            "audit_latency_us": _percentiles(sorted(latencies))}
+
+
 def _score(cfg, calls, events, truth, flags, latencies, digest, wall_s) -> dict:
     per_rule = {rule: {"tp": 0, "fp": 0, "fn": 0} for rule in RULES}
     matched: set[tuple[str, str]] = set()

@@ -6,6 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 COPY src ./src
+COPY samples ./samples
 
 # One command: generate synthetic calls, audit them as one stream, write out/report.json.
 CMD ["python", "-m", "src.main"]
