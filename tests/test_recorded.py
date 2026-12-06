@@ -23,7 +23,7 @@ def test_sample_recording_flags_exactly_the_planted_violations():
 
 @pytest.mark.parametrize("line, message", [
     ("not json", "not valid JSON"),
-    ('{"type": "call_end"}', "type must be"),
+    ('{"type": "call_pause"}', "type must be"),
     ('{"type": "turn", "call_id": "c"}', "missing"),
     ('{"type": "turn", "call_id": "c", "customer_id": "u", "speaker": "bot", "text": "hi"}', "speaker"),
     ('{"type": "call_start", "call_id": "c", "customer_id": "u", "day": "d", "hour": 25}', "hour"),

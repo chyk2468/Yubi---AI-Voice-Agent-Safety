@@ -72,7 +72,8 @@ def run(cfg: Config, print_first: int = 0, flags_sink=None, semantic: bool | Non
 
 
 REQUIRED_KEYS = {"call_start": ("call_id", "customer_id", "day", "hour"),
-                 "turn": ("call_id", "customer_id", "speaker", "text")}
+                 "turn": ("call_id", "customer_id", "speaker", "text"),
+                 "call_end": ("call_id", "customer_id")}
 
 
 def read_events(path):
@@ -105,7 +106,7 @@ def validate_event(event, where: str = "event") -> None:
         raise ValueError(f"{where}: each event must be a JSON object")
     kind = event.get("type")
     if kind not in REQUIRED_KEYS:
-        raise ValueError(f"{where}: type must be 'call_start' or 'turn'")
+        raise ValueError(f"{where}: type must be 'call_start', 'turn' or 'call_end'")
     missing = [k for k in REQUIRED_KEYS[kind] if k not in event]
     if missing:
         raise ValueError(f"{where}: missing {', '.join(missing)}")

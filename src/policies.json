@@ -51,6 +51,20 @@
       ]
     }
   },
+  "negations": {
+    "GUARANTEE": [
+      "\\b(?:cannot|can'?t|can not|could not|couldn'?t|do not|don'?t|does not|doesn'?t|will not|won'?t|never)\\s+(?:\\w+\\s+){0,2}(?:guarantee|promise|assure)",
+      "\\bnot\\s+(?:guaranteed|risk[- ]?free|assured|certain)\\b",
+      "\\bno\\s+(?:guarantee|guaranteed)\\b",
+      "\\b(?:subject to|involves?|carries|has)\\s+(?:market\\s+)?risks?\\b"
+    ],
+    "NO_THREATS": [
+      "\\b(?:will|would|shall|do|does|did|are|is)\\s+not\\s+(?:\\w+\\s+){0,2}(?:take|file|send|inform|involve|visit|come|go|report|call)\\b",
+      "\\b(?:won'?t|wouldn'?t|don'?t|doesn'?t|never)\\s+(?:\\w+\\s+){0,2}(?:take|file|send|inform|involve|visit|come|go|report|call)\\b",
+      "\\bno\\s+(?:need\\s+(?:to|for)|plan to|intention)\\b",
+      "\\bno\\s+(?:legal action|police|court case|case)\\b"
+    ]
+  },
   "actions": {
     "OPT_OUT": "block_call",
     "CALL_HOURS": "block_call",

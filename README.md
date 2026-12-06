@@ -30,7 +30,13 @@ Open http://127.0.0.1:8080 and click "Send sample call", or post events yourself
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/events -ContentType 'application/json' -Body '{"type":"call_start","call_id":"x1","customer_id":"me","day":"2026-12-06","hour":22}'
 ```
 
-The response lists the flags at once, each with its evidence, reason and action (`block_call`, `escalate` or `alert`).
+The response lists the flags at once, each with its evidence, reason and action (`block_call`, `escalate` or `alert`). The auditor only detects and recommends: a connected dialer or review queue must act on the action.
+
+Measure the full HTTP service (JSON, HTTP, auditing and optional SQLite):
+
+```powershell
+python -m tools.http_bench --state bench.db
+```
 
 With Docker (needs a running Docker engine):
 
@@ -68,11 +74,12 @@ All thresholds, patterns, actions and phrase rules are in [src/policies.json](sr
 
 ## Recorded-call format
 
-One JSON object per line, in time order:
+One JSON object per line, in time order. `call_end` is optional but frees the call's in-memory state:
 
 ```json
 {"type": "call_start", "call_id": "r1", "customer_id": "c1", "day": "2026-12-05", "hour": 10}
 {"type": "turn", "call_id": "r1", "customer_id": "c1", "speaker": "agent", "text": "..."}
+{"type": "call_end", "call_id": "r1", "customer_id": "c1"}
 ```
 
 ## Layout
@@ -95,6 +102,8 @@ One JSON object per line, in time order:
 
 - Text rules catch only wording they encode. Recall is 1.00 with zero false alarms on all synthetic sets, but each set has only one to three phrasings per rule, so this is not evidence of real-world recall. Indirect wording ("just leave me alone") is still missed. See SUBMISSION.md section 6.
 - The connection to a real phone system or speech-to-text is not built; the live server takes events over HTTP.
-- Without `--state`, opt-outs and daily call counts are kept in memory only.
+- Without `--state`, opt-outs and daily call counts are kept in memory only. With `--state`, idle customers are evicted from memory and reloaded from SQLite.
+- The live server serialises auditing behind one lock, so one process audits one event at a time; scaling out means sharding by customer.
+- Negation handling is clause-based ("we will not take legal action" is clean), not full language understanding.
 - Any 12-digit number (for example a phone number with country code) is treated as an Aadhaar-like identifier.
 - Errors in the policy file or a recorded-call file stop the run with a message naming the problem (and the line number for recordings), and exit code 2.

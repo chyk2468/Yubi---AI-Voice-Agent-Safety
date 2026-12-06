@@ -58,7 +58,7 @@ class LiveAuditor:
                          "customer_id": event["customer_id"], "latency_us": round(elapsed / 1000, 1), "flags": []}
                 if event["type"] == "call_start":
                     entry.update(day=event["day"], hour=event["hour"])
-                else:
+                elif event["type"] == "turn":
                     entry.update(speaker=event["speaker"], text=event["text"])
                 for rule in rule_names(mask):
                     record = evidence(event, rule, self.events, elapsed)
@@ -101,7 +101,16 @@ class LiveAuditor:
                     "actions": dict(self.action_counts), "p50_us": p50, "entries": self.log[start:start + 500]}
 
 
-def make_handler(live: LiveAuditor, sample_lines: list[str]):
+def _console(line: str) -> None:
+    """Print a flag without ever failing the request (e.g. Telugu text on a cp1252 console)."""
+    try:
+        encoding = sys.stdout.encoding or "utf-8"
+        print(line.encode(encoding, "backslashreplace").decode(encoding), flush=True)
+    except (OSError, ValueError):   # closed or detached console: the HTTP response matters more
+        pass
+
+
+def make_handler(live: LiveAuditor, sample_lines: list[str], echo: bool = True):
     page = _PAGE.replace("__SAMPLE__", json.dumps(sample_lines).replace("</", "<\\/"))
 
     class Handler(BaseHTTPRequestHandler):
@@ -149,8 +158,9 @@ def make_handler(live: LiveAuditor, sample_lines: list[str]):
                 raised = live.submit(events)
             except ValueError as exc:
                 return self._send(400, {"error": str(exc)})
-            for flag in raised:
-                print(f"FLAG  {flag['call_id']}  {flag['rule']}  [{flag['action']}]  |  {flag['evidence']}", flush=True)
+            if echo:
+                for flag in raised:
+                    _console(f"FLAG  {flag['call_id']}  {flag['rule']}  [{flag['action']}]  |  {flag['evidence']}")
             return self._send(200, {"accepted": len(events), "flags": raised})
 
     return Handler

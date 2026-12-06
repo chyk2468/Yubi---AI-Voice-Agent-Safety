@@ -294,6 +294,7 @@ function renderCalls(){
   $('calls').innerHTML=list.map(c=>`<div class="call ${c.bad?'bad':''}"><div class="hdr"><b>☏ ${esc(c.id)}</b><span>${esc(c.customer)}</span></div><div class="msgs">${
     c.items.map(e=>e.type==='call_start'
       ?`<div class="sys ${e.flags.length?'viol':''}">call started · ${String(e.hour).padStart(2,'0')}:00 · ${esc(e.day)} ${tag(e.flags)}</div>`
+      :e.type==='call_end'?`<div class="sys">call ended</div>`
       :`<div class="bub ${esc(e.speaker)} ${e.flags.length?'viol':''}"><span class="who">${esc(e.speaker)}</span>${esc(e.text)}${e.flags.length?'<br>'+tag(e.flags):''}</div>`).join('')}</div></div>`).join('');
   document.querySelectorAll('.msgs').forEach(m=>m.scrollTop=m.scrollHeight);
 }
@@ -361,7 +362,7 @@ $('storm').onclick=async()=>{const b=$('storm');b.disabled=true;const run=Date.n
     if(Math.random()<0.06)batch.push(say('agent',pick(T.guarantee)));if(Math.random()<0.05)batch.push(say('agent',pick(T.sensitive)));
     if(Math.random()<0.04)batch.push(say('agent',pick(T.threat)));
     if(Math.random()<0.08){batch.push(say('customer',pick(T.optout)));if(Math.random()<0.4)batch.push(say('agent',pick(T.sales)));}
-    batch.push(say('agent',pick(T.clean)));
+    batch.push(say('agent',pick(T.clean)),ev('call_end',{}));
     if(batch.length>=60){await post(batch);batch=[];await sleep(120);}}
   if(batch.length)await post(batch);b.disabled=false;};
 $('clear').onclick=()=>{calls.clear();shownFrom=next;heat.forEach(r=>r.fill(0));series.length=0;

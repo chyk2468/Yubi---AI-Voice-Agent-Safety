@@ -11,8 +11,13 @@ from .monitors import CustomerMonitor, MonitorBank
 
 
 class PersistentBank(MonitorBank):
-    def __init__(self, path) -> None:
+    """Monitors backed by SQLite. Because durable state lives in the database, the in-memory
+    cache can be bounded: the least recently active customers are evicted and reloaded on
+    their next event, so memory stays flat however many customers a long run sees."""
+
+    def __init__(self, path, max_cached: int = 50_000) -> None:
         super().__init__()
+        self.max_cached = max_cached
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=NORMAL")
@@ -22,14 +27,16 @@ class PersistentBank(MonitorBank):
         self.db.commit()
 
     def _monitor(self, customer_id: str) -> CustomerMonitor:
-        monitor = self._monitors.get(customer_id)
+        monitor = self._monitors.pop(customer_id, None)   # re-inserted below: dict order = recency
         if monitor is None:
             monitor = CustomerMonitor()
             monitor.opted_out = self.db.execute(
                 "SELECT 1 FROM opt_outs WHERE customer_id = ?", (customer_id,)).fetchone() is not None
             monitor.starts_by_day = dict(self.db.execute(
                 "SELECT day, attempts FROM call_attempts WHERE customer_id = ?", (customer_id,)))
-            self._monitors[customer_id] = monitor
+        self._monitors[customer_id] = monitor
+        while len(self._monitors) > self.max_cached:
+            del self._monitors[next(iter(self._monitors))]   # least recently active customer
         return monitor
 
     def on_call_start(self, customer_id: str, day: str, hour: int, call_id=None) -> int:

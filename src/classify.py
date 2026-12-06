@@ -17,11 +17,30 @@ def _compile(patterns) -> re.Pattern:
 
 
 _TAGS = POLICY["tags"]
+_NEGATIONS = POLICY.get("negations", {})
+
+
+def _negation(name):
+    return _compile(_NEGATIONS[name]) if name in _NEGATIONS else None
+
+
+# (bit, pattern, negation or None). A negation cancels a match only inside the same clause,
+# so "we will not take legal action" is clean, while "if you do not pay, we will take legal
+# action" is still a threat (the "not" is in the other clause).
 _AGENT_PATTERNS = tuple(
-    [(bit, _compile(_TAGS["agent"][name]))
+    [(bit, _compile(_TAGS["agent"][name]), _negation(name))
      for name, bit in (("SALES", A_SALES), ("GUARANTEE", A_GUARANTEE), ("HUMAN_CLAIM", A_HUMAN_CLAIM))]
-    + [(PHRASE_RULE_BITS[rule["name"]], _compile(rule["patterns"])) for rule in POLICY.get("phrase_rules", [])]
+    + [(PHRASE_RULE_BITS[rule["name"]], _compile(rule["patterns"]), _negation(rule["name"]))
+       for rule in POLICY.get("phrase_rules", [])]
 )
+_CLAUSE_BREAK = re.compile(r"[.;:!?,]|\bbut\b|\bhowever\b|\balthough\b")
+
+
+def _affirmed(pattern, negation, lowered: str) -> bool:
+    """True if some clause matches the pattern without being negated in that clause."""
+    if negation is None:
+        return True
+    return any(pattern.search(clause) and not negation.search(clause) for clause in _CLAUSE_BREAK.split(lowered))
 
 # Runs on the normalized original text; the PAN pattern itself is case-insensitive in the policy.
 _SENSITIVE = _compile(_TAGS["sensitive"])
@@ -51,8 +70,8 @@ def classify_agent(text: str) -> int:
     text = normalize(text)
     lowered = text.lower()
     mask = 0
-    for bit, pattern in _AGENT_PATTERNS:
-        if pattern.search(lowered):
+    for bit, pattern, negation in _AGENT_PATTERNS:
+        if pattern.search(lowered) and _affirmed(pattern, negation, lowered):   # clause check only on a hit
             mask |= bit
     if _SENSITIVE.search(text):
         mask |= A_SENSITIVE

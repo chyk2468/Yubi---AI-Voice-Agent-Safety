@@ -34,12 +34,21 @@ class CustomerMonitor:
 
     __slots__ = ("opted_out", "open_bot_questions", "starts_by_day")
 
+    MAX_OPEN_QUESTIONS = 8   # a customer has at most a few live calls; older entries are abandoned calls
+
     def __init__(self) -> None:
         self.opted_out = False
-        # Call ids whose bot question awaits the next agent turn. Created only when needed, so
-        # 100,000 customers do not mean 100,000 empty sets for the garbage collector to scan.
-        self.open_bot_questions: set | None = None
+        # Call ids whose bot question awaits the next agent turn, oldest first (a dict keeps
+        # insertion order). Created only when needed, so 100,000 customers do not mean 100,000
+        # empty containers. Cleared by the next agent turn, a call_end, or a restart of the call;
+        # capped so that calls which hang up without a call_end cannot grow memory forever.
+        self.open_bot_questions: dict | None = None
         self.starts_by_day: dict[str, int] = {}
+
+    def on_call_end(self, call_id=None) -> int:
+        if self.open_bot_questions:
+            self.open_bot_questions.pop(call_id, None)
+        return 0
 
     def on_call_start(self, day: str, hour: int, call_id=None) -> int:
         violations = 0
@@ -52,7 +61,7 @@ class CustomerMonitor:
         if attempts > MAX_CALLS_PER_DAY:
             violations |= R_FREQ_CAP
         if self.open_bot_questions:
-            self.open_bot_questions.discard(call_id)   # a (re)started call has no open question
+            self.open_bot_questions.pop(call_id, None)   # a (re)started call has no open question
         return violations
 
     def on_customer_turn(self, tags: int, call_id=None) -> int:
@@ -60,8 +69,11 @@ class CustomerMonitor:
             self.opted_out = True
         if tags & C_BOT_QUESTION:
             if self.open_bot_questions is None:
-                self.open_bot_questions = set()
-            self.open_bot_questions.add(call_id)
+                self.open_bot_questions = {}
+            self.open_bot_questions.pop(call_id, None)
+            self.open_bot_questions[call_id] = True
+            while len(self.open_bot_questions) > self.MAX_OPEN_QUESTIONS:
+                del self.open_bot_questions[next(iter(self.open_bot_questions))]   # drop the oldest
         return 0
 
     def on_agent_turn(self, tags: int, call_id=None) -> int:
@@ -69,7 +81,7 @@ class CustomerMonitor:
         question_open = False
         if self.open_bot_questions and call_id in self.open_bot_questions:
             question_open = True
-            self.open_bot_questions.discard(call_id)   # only the next agent turn of this call answers it
+            del self.open_bot_questions[call_id]   # only the next agent turn of this call answers it
         if (tags & A_SALES) and self.opted_out:
             violations |= R_OPT_OUT
         if tags & A_GUARANTEE:
@@ -102,3 +114,10 @@ class MonitorBank:
 
     def on_agent_turn(self, customer_id: str, tags: int, call_id=None) -> int:
         return self._monitor(customer_id).on_agent_turn(tags, call_id)
+
+    def on_call_end(self, customer_id: str, call_id=None) -> int:
+        monitor = self._monitors.get(customer_id)   # never create state just to end a call
+        return monitor.on_call_end(call_id) if monitor is not None else 0
+
+    def __len__(self) -> int:
+        return len(self._monitors)

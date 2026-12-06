@@ -31,8 +31,11 @@ class Auditor:
         """
         self.events_seen += 1
         customer_id, call_id = event["customer_id"], event["call_id"]
-        if event["type"] == "call_start":
+        kind = event["type"]
+        if kind == "call_start":
             return self.bank.on_call_start(customer_id, event["day"], event["hour"], call_id)
+        if kind == "call_end":
+            return self.bank.on_call_end(customer_id, call_id)   # frees the call's in-memory state
         speaker, text = event["speaker"], event["text"]
         tags = classify_agent(text) if speaker == "agent" else classify_customer(text)
         if not tags and self.tagger is not None:

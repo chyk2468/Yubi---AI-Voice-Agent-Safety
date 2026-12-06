@@ -72,6 +72,12 @@ def _validate(policy, source: str) -> None:
         seen.add(name)
         need(rule.get("speaker") == "agent", f"{name}: only speaker 'agent' is supported")
         need(_is_pattern_list(rule.get("patterns")), f"{name}: patterns must be a list of pattern strings")
+    negations = policy.get("negations", {})
+    need(isinstance(negations, dict), "negations must be an object")
+    for name, patterns in negations.items():
+        need(name in ("SALES", "GUARANTEE", "HUMAN_CLAIM") or name in seen - set(CORE_RULES),
+             f"negations.{name}: only agent tags (SALES, GUARANTEE, HUMAN_CLAIM) or phrase rules can be negated")
+        need(_is_pattern_list(patterns), f"negations.{name} must be a list of pattern strings")
     actions = policy.get("actions", {})
     need(isinstance(actions, dict), "actions must be an object")
     for name, action in actions.items():
@@ -110,6 +116,8 @@ def _all_patterns(policy: dict):
     yield from tags["sensitive"]
     for rule in policy.get("phrase_rules", []):
         yield from rule["patterns"]
+    for patterns in policy.get("negations", {}).values():
+        yield from patterns
 
 
 POLICY_PATH = Path(os.environ.get("AUDIT_POLICY") or DEFAULT_PATH)
