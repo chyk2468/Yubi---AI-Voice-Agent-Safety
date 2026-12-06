@@ -15,6 +15,7 @@ from src.rules import (
     A_SENSITIVE,
     C_BOT_QUESTION,
     C_OPTOUT,
+    PHRASE_RULE_BITS,
     R_AI_DISCLOSURE,
     R_CALL_HOURS,
     R_FREQ_CAP,
@@ -33,6 +34,8 @@ ATOMS = (
     ("turn", "agent", A_SENSITIVE),
     ("turn", "customer", C_OPTOUT),
     ("turn", "customer", C_BOT_QUESTION),
+    # one representative per policy phrase rule (e.g. NO_THREATS)
+    *(("turn", "agent", bit) for bit in PHRASE_RULE_BITS.values()),
 )
 MAX_LENGTH = 5
 

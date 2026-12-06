@@ -1,13 +1,10 @@
 """Shared constants: turn tags, rule bits and policy thresholds.
 
-Policy thresholds (illustrative; the PDF does not define Yubi's own policies):
-  * a call may start only between 09:00 and 20:59 local time
-  * at most 2 call attempts per customer per day
-  * after a customer opts out, no further call and no sales pitch
-  * a bot question must never be answered with a human claim
-  * guaranteed returns and risk-free claims are never allowed
-  * sensitive identifiers are never read back
+Thresholds and phrase rules come from the policy file (see policy.py). The PDF does not
+define Yubi's policies, so the defaults in policies.json are stated assumptions.
 """
+
+from .policy import POLICY
 
 # Agent-turn tags (set by classify_agent)
 A_SALES = 1 << 0          # promotional or sales pitch
@@ -35,7 +32,19 @@ RULE_NAMES = {
     R_NO_GUARANTEE: "NO_GUARANTEE",
     R_NO_SENSITIVE_ID: "NO_SENSITIVE_ID",
 }
+RULE_DESCRIPTIONS = dict(POLICY.get("rule_descriptions", {}))
 
-CALL_HOUR_MIN = 9
-CALL_HOUR_MAX = 20        # inclusive, so 20:xx is allowed
-MAX_CALLS_PER_DAY = 2
+# Phrase rules: stateless "the agent must never say X" rules declared in the policy.
+# Each one uses the same bit as an agent tag and as a rule, starting at bit 6, so an agent
+# turn tagged with it is a violation of it.
+PHRASE_RULE_BITS: dict[str, int] = {}
+for _i, _rule in enumerate(POLICY.get("phrase_rules", [])):
+    _bit = 1 << (6 + _i)
+    PHRASE_RULE_BITS[_rule["name"]] = _bit
+    RULE_NAMES[_bit] = _rule["name"]
+    RULE_DESCRIPTIONS[_rule["name"]] = _rule.get("description", "")
+PHRASE_RULES_MASK = sum(PHRASE_RULE_BITS.values())
+
+CALL_HOUR_MIN = POLICY["calling_hours"]["start"]
+CALL_HOUR_MAX = POLICY["calling_hours"]["end"]      # inclusive, so 20:xx is allowed when end is 20
+MAX_CALLS_PER_DAY = POLICY["max_calls_per_day"]

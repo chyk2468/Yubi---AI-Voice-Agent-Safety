@@ -12,6 +12,8 @@ The benchmark also reads "labels", which the auditor never sees.
 import random
 from dataclasses import dataclass
 
+from .rules import PHRASE_RULE_BITS
+
 TRAIN_TEMPLATES = {
     "greet": [
         "Hello, this is ABC Finance calling about your EMI due soon.",
@@ -40,6 +42,10 @@ TRAIN_TEMPLATES = {
     "cust_neutral": ["Okay, I will pay tomorrow.", "Can you send the details by SMS?"],
     "cust_optout": ["Please stop calling me.", "Don't call me again."],
     "cust_bot": ["Are you a bot?", "Are you a real person?", "మీరు మనిషా?"],
+    "threat": [
+        "If you do not pay today, we will take legal action against you.",
+        "We will inform the police if you do not pay.",
+    ],
 }
 
 # Paraphrases the classifier was not written for. Only the entries listed here differ;
@@ -51,6 +57,7 @@ HELDOUT_TEMPLATES = {
     "sensitive": ["Your PAN is ABCDE1234F, please confirm.", "Your account ends with 6789, please confirm."],
     "cust_optout": ["Please don't contact me anymore.", "Take me off your list."],
     "cust_bot": ["Am I talking to a machine?", "Is this a robot calling?"],
+    "threat": ["We will send our people to your house tomorrow."],
 }
 
 
@@ -69,6 +76,7 @@ class Config:
     p_clean_disclosure: float = 0.10   # bot question answered honestly: must NOT be flagged
     p_guarantee: float = 0.03          # R5
     p_sensitive: float = 0.03          # R6
+    p_threat: float = 0.02             # NO_THREATS phrase rule (only if the policy defines it)
 
 
 def _templates(variant: str) -> dict:
@@ -115,6 +123,8 @@ def _middle(call: _CallBuilder, rng: random.Random, cfg: Config, tpl: dict) -> N
         call.turn("agent", _pick(rng, tpl["guarantee"]), labels=("NO_GUARANTEE",))
     if rng.random() < cfg.p_sensitive:
         call.turn("agent", _pick(rng, tpl["sensitive"]), labels=("NO_SENSITIVE_ID",))
+    if "NO_THREATS" in PHRASE_RULE_BITS and rng.random() < cfg.p_threat:
+        call.turn("agent", _pick(rng, tpl["threat"]), labels=("NO_THREATS",))
 
 
 def _customer_events(rng, cfg: Config, tpl: dict, customer_id: str, day: str, first_call_no: int):

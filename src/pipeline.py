@@ -9,8 +9,21 @@ from time import perf_counter_ns
 
 from .auditor import Auditor, rule_names
 from .generator import Config, generate_batches
+from .rules import RULE_DESCRIPTIONS, RULE_NAMES
 
-RULES = ("OPT_OUT", "CALL_HOURS", "FREQ_CAP", "AI_DISCLOSURE", "NO_GUARANTEE", "NO_SENSITIVE_ID")
+RULES = tuple(RULE_NAMES.values())
+
+
+def evidence(event: dict, rule: str, index: int, elapsed_ns: int) -> dict:
+    """A flag with enough context for a reviewer: what was said or done, and which rule it broke."""
+    record = {"call_id": event["call_id"], "customer_id": event["customer_id"], "rule": rule,
+              "why": RULE_DESCRIPTIONS.get(rule, ""), "event": index,
+              "latency_us": round(elapsed_ns / 1000, 2)}
+    if event["type"] == "call_start":
+        record["evidence"] = f"call started at hour {event['hour']} on {event['day']}"
+    else:
+        record["evidence"] = f"{event['speaker']}: {event['text']}"
+    return record
 
 
 def run(cfg: Config, print_first: int = 0, flags_sink=None) -> dict:
@@ -42,10 +55,8 @@ def run(cfg: Config, print_first: int = 0, flags_sink=None) -> dict:
                     flags.append((call_id, rule, index, elapsed))
                     digest.update(f"{call_id}|{rule}|{index}\n".encode())
                     if flags_sink is not None:
-                        flags_sink.write(json.dumps({
-                            "call_id": call_id, "rule": rule, "event": index,
-                            "latency_us": round(elapsed / 1000, 2),
-                        }) + "\n")
+                        flags_sink.write(json.dumps(evidence(event, rule, index, elapsed),
+                                                    ensure_ascii=False) + "\n")
                     if printed < print_first:
                         print(f"FLAG  call={call_id}  rule={rule}  event=#{index}  "
                               f"flagged in {elapsed / 1000:.1f} us")

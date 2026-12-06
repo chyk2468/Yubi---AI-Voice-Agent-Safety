@@ -20,6 +20,7 @@ from .rules import (
     CALL_HOUR_MAX,
     CALL_HOUR_MIN,
     MAX_CALLS_PER_DAY,
+    PHRASE_RULE_BITS,
     R_AI_DISCLOSURE,
     R_CALL_HOURS,
     R_FREQ_CAP,
@@ -30,7 +31,8 @@ from .rules import (
 
 START = "start"
 TURN = "turn"
-ALL_RULE_BITS = (R_OPT_OUT, R_CALL_HOURS, R_FREQ_CAP, R_AI_DISCLOSURE, R_NO_GUARANTEE, R_NO_SENSITIVE_ID)
+ALL_RULE_BITS = (R_OPT_OUT, R_CALL_HOURS, R_FREQ_CAP, R_AI_DISCLOSURE, R_NO_GUARANTEE, R_NO_SENSITIVE_ID,
+                 *PHRASE_RULE_BITS.values())
 
 
 def reference_violations(seq) -> list[tuple[int, int]]:
@@ -89,6 +91,7 @@ def _broken_by(history, event) -> list[int]:
         broken.append(R_NO_SENSITIVE_ID)
     if tags & A_HUMAN_CLAIM and _bot_question_open(history):
         broken.append(R_AI_DISCLOSURE)
+    broken.extend(bit for bit in PHRASE_RULE_BITS.values() if tags & bit)
     return broken
 
 

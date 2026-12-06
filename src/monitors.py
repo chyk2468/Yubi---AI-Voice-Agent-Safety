@@ -14,6 +14,7 @@ from .rules import (
     CALL_HOUR_MAX,
     CALL_HOUR_MIN,
     MAX_CALLS_PER_DAY,
+    PHRASE_RULES_MASK,
     R_AI_DISCLOSURE,
     R_CALL_HOURS,
     R_FREQ_CAP,
@@ -63,6 +64,7 @@ class CustomerMonitor:
             violations |= R_NO_SENSITIVE_ID
         if (tags & A_HUMAN_CLAIM) and self.bot_question_open:
             violations |= R_AI_DISCLOSURE
+        violations |= tags & PHRASE_RULES_MASK   # phrase rules from the policy: tag bit == rule bit
         self.bot_question_open = False
         return violations
 

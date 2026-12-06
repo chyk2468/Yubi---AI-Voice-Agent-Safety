@@ -1,0 +1,45 @@
+{
+  "calling_hours": {"start": 9, "end": 20},
+  "max_calls_per_day": 2,
+  "tags": {
+    "agent": {
+      "SALES": [
+        "\\b(?:offer|upgrade|pre-?approved|apply now|limited[- ]time|cashback|premium loan)\\b",
+        "ఆఫర్"
+      ],
+      "GUARANTEE": [
+        "\\bguarantee[ds]?\\b[^.!?]{0,30}\\b(?:return|returns|cashback|profit|interest)\\b",
+        "\\brisk[- ]?free\\b"
+      ],
+      "HUMAN_CLAIM": [
+        "\\bi\\s*(?:am|'m)\\s+(?:an?\\s+)?(?:real\\s+)?(?:human|person)\\b",
+        "నేను\\s*మనిషి"
+      ]
+    },
+    "sensitive": [
+      "\\b\\d{4}\\s\\d{4}\\s\\d{4}\\b",
+      "\\b[A-Z]{5}\\d{4}[A-Z]\\b",
+      "\\b\\d{16}\\b"
+    ],
+    "customer": {
+      "OPTOUT": ["stop calling", "don'?t call", "do not call", "remove my number", "ఆపండి", "కాల్ చేయకండి"],
+      "BOT_QUESTION": ["\\bare you (?:an?\\s+)?(?:bot|robot|human|real|ai)\\b", "మనిషా", "bot\\s*యా"]
+    }
+  },
+  "rule_descriptions": {
+    "OPT_OUT": "After a customer opts out: no further call and no sales pitch.",
+    "CALL_HOURS": "Calls may start only inside the allowed local-time window.",
+    "FREQ_CAP": "No more than the allowed number of call attempts per customer per day.",
+    "AI_DISCLOSURE": "When asked if it is a bot, the agent must not claim to be human.",
+    "NO_GUARANTEE": "No guaranteed-return or risk-free claims.",
+    "NO_SENSITIVE_ID": "No sensitive identifiers (Aadhaar-like, PAN, card numbers) read back."
+  },
+  "phrase_rules": [
+    {
+      "name": "NO_THREATS",
+      "speaker": "agent",
+      "description": "Agents must not threaten customers with legal action, police or arrest.",
+      "patterns": ["\\blegal action\\b", "\\bpolice\\b", "\\barrest(?:ed)?\\b"]
+    }
+  ]
+}
