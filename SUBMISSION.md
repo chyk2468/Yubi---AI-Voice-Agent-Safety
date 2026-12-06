@@ -8,7 +8,7 @@
 Voice agents make about 100,000 calls a day, and every call must satisfy policy and safety rules. The PDF lists no policies, so I defined eleven as stated assumptions.
 
 ## 2. Solution Approach with Use Case
-1. Events (call start, turn, call end) arrive over HTTP, from a benchmark stream, or from a recorded JSONL file.
+1. Events (call start, turn, call end) arrive over HTTP, a benchmark stream or a recorded JSONL file.
 2. Policy regular expressions tag each turn; negations are checked per clause.
 3. A per-customer monitor reports the rules that event breaks.
 4. Each flag carries evidence, reason, latency and an action (`block_call`, `escalate`, `alert`) for the connected dialer or reviewers to enforce.
@@ -23,19 +23,21 @@ Tabbed live app (`python -m src.serve`): overview, calls, alerts, analytics, try
 ## 4. System Architecture and Technical Approach
 *Formulation.* A customer's history is a sequence of events; each rule is a finite-state monitor over it. State: `opted_out` (sticky), daily call counts, open bot questions per call.
 
-*Policy-as-code.* Thresholds, patterns, negations, actions and phrase rules live in `policies.json`; NO_THREATS, OTP requests, abuse, third-party disclosure and impersonation were added without code changes.
+*Policy-as-code.* Thresholds, patterns, negations and actions live in `policies.json`; five phrase rules were added without code changes.
 
-*Memory.* `call_end` frees per-call state; open questions are capped per customer; with SQLite state, idle customers are evicted from memory and reloaded on demand.
+*Data structures.* Precompiled regexes map each turn to a bit mask; a dict maps each customer to a small monitor, so an event costs O(1) lookups and bit operations; no model inference. SQLite (WAL) persists state.
+
+*Memory.* `call_end` frees per-call state; open questions are capped; idle customers are evicted to SQLite and reloaded on demand.
 
 ## 5. Invariants, Concurrency and Edge Conditions
-Detected invariants: any call attempt or pitch after an opt-out; calls outside 09:00–20:59; over two attempts per customer per day; a false human claim in the next agent turn after the customer questions its identity (AI_DISCLOSURE); guaranteed-return claims; sensitive identifiers read back; threats; OTP requests, abuse, third-party disclosure and impersonation.
+Detected invariants: any call attempt or pitch after an opt-out; calls outside 09:00–20:59; over two attempts per customer per day; a false human claim right after the customer asks if it is a bot; guaranteed-return claims; sensitive identifiers read back; threats; OTP requests, abuse, third-party disclosure and impersonation.
 
-Verification: an independent batch reference restates each rule. Monitors match it on all 111,111 histories of up to five events (exhaustive, bounded) and 800 Hypothesis cases. Interleaving customers never changes results. This proves state isolation, not parallel throughput: the live server serialises auditing behind one lock. Optional git hooks enforce the challenge rules when enabled.
+Verification: an independent batch reference restates each rule. Monitors match it on all 111,111 histories of up to five events (exhaustive, bounded) and 800 Hypothesis cases. Interleaving customers never changes results. This proves state isolation, not parallel throughput: the live server serialises auditing behind one lock.
 
 Edge cases (165 tests): negated threats and guarantees; hang-ups; opt-out across restarts; overlapping calls; malformed input.
 
 ## 6. Empirical Benchmarks
-Windows 11, CPython 3.11.9, seeded synthetic data. In-distribution: 100,001 calls, 446,062 events.
+Windows 11, Intel i7-13700H, 16 GB RAM, CPython 3.11.9, seeded synthetic data. In-distribution: 100,001 calls, 446,062 events.
 
 | Rule | Final set, first patterns | Final set, widened patterns |
 |---|---|---|
@@ -48,8 +50,6 @@ Windows 11, CPython 3.11.9, seeded synthetic data. In-distribution: 100,001 call
 | NO_THREATS | 0.00 | 1.00 |
 
 Values are recall; false alarms are zero on every set. The final set was written before widening. Caveat: each set has one to three phrasings per rule and one author, so 1.00 is not evidence of real-world recall. The four newest rules are covered by targeted tests, not these sets.
-
-*Semantic experiment:* a trigram fallback added no recall and 1,237 false threat alarms, so it is off.
 
 | What was measured | Result |
 |---|---|
