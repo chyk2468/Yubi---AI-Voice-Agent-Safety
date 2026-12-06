@@ -11,7 +11,7 @@ Voice agents make about 100,000 calls a day, and every call must satisfy policy 
 1. Events (call start, turn, call end) arrive over HTTP, from a benchmark stream, or from a recorded JSONL file.
 2. Policy regular expressions tag each turn; negations are checked per clause.
 3. A per-customer monitor reports the rules that event breaks.
-4. Each flag carries evidence, reason, latency and an action (`block_call`, `escalate`, `alert`) for the connected dialer or reviewers to enforce. The auditor detects; it does not control telephony.
+4. Each flag carries evidence, reason, latency and an action (`block_call`, `escalate`, `alert`) for the connected dialer or reviewers to enforce.
 
 *Use case:* a customer says "stop calling me" on Monday. A later pitch is flagged on that turn; a Tuesday call attempt is flagged OPT_OUT with `block_call`, even after a restart.
 
@@ -35,7 +35,7 @@ Verification: an independent batch reference restates each rule. Monitors match 
 Edge cases (165 tests): negated threats and guarantees; hang-ups; opt-out across restarts; overlapping calls; malformed input.
 
 ## 6. Empirical Benchmarks
-Windows 10, CPython 3.11.9, seeded synthetic data. In-distribution: 100,001 calls, 446,062 events.
+Windows 11, CPython 3.11.9, seeded synthetic data. In-distribution: 100,001 calls, 446,062 events.
 
 | Rule | Final set, first patterns | Final set, widened patterns |
 |---|---|---|
@@ -47,7 +47,7 @@ Windows 10, CPython 3.11.9, seeded synthetic data. In-distribution: 100,001 call
 | NO_SENSITIVE_ID | 0.64 | 1.00 |
 | NO_THREATS | 0.00 | 1.00 |
 
-Values are recall; false alarms are zero on every set. The final set was written before widening. Caveat: each set has one to three phrasings per rule and one author, so 1.00 is not evidence of real-world recall.
+Values are recall; false alarms are zero on every set. The final set was written before widening. Caveat: each set has one to three phrasings per rule and one author, so 1.00 is not evidence of real-world recall. The four newest rules are covered by targeted tests, not these sets.
 
 *Semantic experiment:* a trigram fallback added no recall and 1,237 false threat alarms, so it is off.
 
