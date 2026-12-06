@@ -5,7 +5,7 @@
 **Target Commit Hash:** b69a26d676fb9de91225a471d3f6e7c87fc91305
 
 ## 1. Problem Definition
-Voice agents make about 100,000 calls a day, and every call must satisfy policy and safety rules. The PDF lists no policies, so I defined seven as stated assumptions.
+Voice agents make about 100,000 calls a day, and every call must satisfy policy and safety rules. The PDF lists no policies, so I defined eleven as stated assumptions.
 
 ## 2. Solution Approach with Use Case
 1. Events (call start, turn, call end) arrive over HTTP, from a benchmark stream, or from a recorded JSONL file.
@@ -23,7 +23,7 @@ Tabbed live app (`python -m src.serve`): overview, calls, alerts, analytics, try
 ## 4. System Architecture and Technical Approach
 *Formulation.* A customer's history is a sequence of events; each rule is a finite-state monitor over it. State: `opted_out` (sticky), daily call counts, open bot questions per call.
 
-*Policy-as-code.* Thresholds, patterns, negations, actions and phrase rules live in `policies.json`; NO_THREATS was added without code changes.
+*Policy-as-code.* Thresholds, patterns, negations, actions and phrase rules live in `policies.json`; NO_THREATS, OTP requests, abuse, third-party disclosure and impersonation were added without code changes.
 
 *Memory.* `call_end` frees per-call state; open questions are capped per customer; with SQLite state, idle customers are evicted from memory and reloaded on demand.
 
@@ -32,7 +32,7 @@ Detected invariants: any call attempt or pitch after an opt-out; calls outside 0
 
 Verification: an independent batch reference restates each rule. Monitors match it on all 111,111 histories of up to five events (exhaustive, bounded) and 800 Hypothesis cases. Interleaving customers never changes results. This proves state isolation, not parallel throughput: the live server serialises auditing behind one lock. Optional git hooks enforce the challenge rules when enabled.
 
-Edge cases (146 tests): negated threats and guarantees; hang-ups; opt-out across restarts; overlapping calls; malformed input.
+Edge cases (165 tests): negated threats and guarantees; hang-ups; opt-out across restarts; overlapping calls; malformed input.
 
 ## 6. Empirical Benchmarks
 Windows 10, CPython 3.11.9, seeded synthetic data. In-distribution: 100,001 calls, 446,062 events.

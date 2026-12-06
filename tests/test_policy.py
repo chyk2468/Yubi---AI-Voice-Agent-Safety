@@ -37,18 +37,18 @@ def test_flags_carry_evidence_and_reason():
 
 def test_new_rule_can_be_added_without_code_changes(tmp_path):
     custom = json.loads((ROOT / "src" / "policies.json").read_text(encoding="utf-8"))
-    custom["phrase_rules"].append({"name": "NO_HARASSMENT", "speaker": "agent",
-                                   "description": "No insults.", "patterns": ["\\bidiot\\b"]})
+    custom["phrase_rules"].append({"name": "NO_SLANG", "speaker": "agent",
+                                   "description": "No slang.", "patterns": ["\\bbro\\b"]})
     path = tmp_path / "policy.json"
     path.write_text(json.dumps(custom), encoding="utf-8")
     code = ("from src.auditor import Auditor, rule_names\n"
             "a = Auditor()\n"
             "a.ingest({'type':'call_start','call_id':'c','customer_id':'u','day':'d','hour':10})\n"
             "print(rule_names(a.ingest({'type':'turn','call_id':'c','customer_id':'u',"
-            "'speaker':'agent','text':'You idiot, pay now.'})))")
+            "'speaker':'agent','text':'Pay now, bro.'})))")
     env = {**os.environ, "AUDIT_POLICY": str(path)}
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, check=True)
-    assert out.stdout.strip() == "['NO_HARASSMENT']"
+    assert out.stdout.strip() == "['NO_SLANG']"
 
 
 @pytest.mark.parametrize("change, message", [

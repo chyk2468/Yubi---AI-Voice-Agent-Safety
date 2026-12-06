@@ -34,7 +34,13 @@ a{color:inherit}
 .lg:disabled{opacity:.55;cursor:progress;transform:none}
 
 /* top bar + tabs */
-.top{position:sticky;top:12px;z-index:30;margin:12px auto 0;max-width:var(--max);display:flex;align-items:center;gap:16px;padding:10px 12px 10px 16px}
+.topwrap{position:sticky;top:0;z-index:30;padding:12px 22px 16px;background:linear-gradient(to bottom,rgba(233,235,239,.94) 62%,rgba(233,235,239,0));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+button:focus{outline:none}button:focus-visible,a:focus-visible,.in:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.hb span{display:flex;align-items:center;gap:7px}.chip svg,.flag svg,.av svg{vertical-align:-3px}
+.codewrap{position:relative}.codewrap .lg{position:absolute;top:10px;right:10px}
+.sgroup{font-size:11.5px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin:4px 0 6px;width:100%}
+.chip.clean{box-shadow:inset 0 0 0 1px rgba(22,163,74,.35);color:var(--green)}
+.top{position:relative;z-index:30;margin:0 auto;max-width:var(--max);display:flex;align-items:center;gap:16px;padding:10px 12px 10px 16px}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
 .logo{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:15px;background:linear-gradient(145deg,#2b2e37,#0d0f14);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 14px rgba(17,19,24,.25)}
 .brand b{font-size:15px;letter-spacing:-.2px;white-space:nowrap}
@@ -132,7 +138,7 @@ a{color:inherit}
 .hb b{text-align:right;font-variant-numeric:tabular-nums}
 
 /* heatmap */
-.hm{display:grid;grid-template-columns:76px repeat(7,1fr);gap:6px;align-items:center}
+.hm{display:grid;grid-template-columns:76px repeat(var(--cols,7),1fr);gap:6px;align-items:center}
 .hm .hd{font-size:10.5px;color:var(--dim);text-align:center}.hm .lb{font-size:12px;color:var(--ink2)}
 .cell{position:relative;height:30px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);transition:background .4s}
 .cell .badge{position:absolute;inset:2px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
@@ -143,7 +149,7 @@ a{color:inherit}
 .call.bad{box-shadow:inset 0 0 0 1.5px rgba(225,29,72,.45),0 10px 26px rgba(225,29,72,.08)}
 .call .hdr{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--dim);margin-bottom:10px}
 .call .hdr b{color:var(--ink);font-size:13px}
-.msgs{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.msgs{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;padding:8px 6px 6px}
 .sys{align-self:center;font-size:11.5px;color:var(--dim);padding:3px 10px;border-radius:99px;background:rgba(17,19,24,.05)}
 .bub{max-width:88%;padding:7px 11px;border-radius:15px;font-size:13px}
 .agent{align-self:flex-start;background:#fff;box-shadow:inset 0 0 0 1px var(--line);border-bottom-left-radius:5px}
@@ -178,13 +184,13 @@ footer{max-width:var(--max);margin:10px auto 30px;padding:0 22px;color:var(--dim
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
 
 @media(max-width:1100px){.c3{grid-column:span 6}.c4,.c5,.c7,.c8,.c6{grid-column:span 12}#calls{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}}
-@media(max-width:760px){.top{flex-wrap:wrap;top:0;margin-top:0;border-radius:0 0 20px 20px}.tabs{order:3;width:100%;margin:0}.brand b{font-size:14px}
+@media(max-width:760px){.topwrap{padding:0}.top{flex-wrap:wrap;border-radius:0 0 20px 20px}.tabs{order:3;width:100%;margin:0}.brand b{font-size:14px}
   .c3{grid-column:span 12}#calls{grid-template-columns:1fr}.two{grid-template-columns:1fr}.ph h1{font-size:22px}.hb{grid-template-columns:110px 1fr 36px}.steps{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
-<header class="top glass">
+<div class="topwrap"><header class="top glass">
   <div class="brand"><div class="logo">◉</div><b>Voice-agent safety audit</b></div>
   <nav class="tabs" id="tabs">
     <div class="pill-ind" id="ind"></div>
@@ -196,7 +202,7 @@ footer{max-width:var(--max);margin:10px auto 30px;padding:0 22px;color:var(--dim
     <button class="tab" data-tab="about">About</button>
   </nav>
   <span class="live" id="status"><span class="dot"></span><span id="statustext">CONNECTING…</span></span>
-</header>
+</header></div>
 
 <div class="wrap">
 
@@ -224,7 +230,7 @@ footer{max-width:var(--max);margin:10px auto 30px;padding:0 22px;color:var(--dim
     </section>
     <section class="glass card c8">
       <div class="ch"><span class="ico">▤</span><h2>Live throughput</h2><div class="grow"></div><span class="muted">last 40 seconds</span></div>
-      <div><span class="big" id="lat">0 µs</span><span class="up">↗ live</span><span class="muted" style="margin-left:10px">median detection time per event</span></div>
+      <div><span class="big" id="tput">0 events/s</span><span class="up">↗ live</span><span class="muted" id="tpeak" style="margin-left:10px">peak 0 events/s in the last 40 s</span></div>
       <div class="legend"><span><i style="background:var(--blue)"></i>Events / s</span><span><i style="background:#b9bdc6"></i>Violations / s</span></div>
       <div class="chartwrap"><svg id="lc" viewBox="0 0 640 250" preserveAspectRatio="none"></svg><div class="tip" id="tip"></div></div>
     </section>
@@ -262,7 +268,7 @@ footer{max-width:var(--max);margin:10px auto 30px;padding:0 22px;color:var(--dim
   <div class="ph"><div><h1>Analytics</h1><p>Which rules break most, and when in the day calls go wrong.</p></div></div>
   <div class="grid">
     <section class="glass card c5">
-      <div class="ch"><span class="ico">▦</span><h2>Top 3 rules</h2><div class="grow"></div><b><span id="t3total">0</span> flags</b></div>
+      <div class="ch"><span class="ico">▦</span><h2>Top 3 rules</h2><div class="grow"></div><span class="muted" id="t3note"></span><b style="margin-left:10px"><span id="t3total">0</span> flags</b></div>
       <div class="barbox"><div class="yax" id="yax"><span>0</span></div><div class="plot" id="plot"></div></div>
     </section>
     <section class="glass card c7">
@@ -292,7 +298,7 @@ footer{max-width:var(--max);margin:10px auto 30px;padding:0 22px;color:var(--dim
         <div class="actions"><button class="lg dark sm" id="t-start">📞 Start call</button><button class="lg sm" id="t-end">End call</button><span class="muted" id="t-callid" style="align-self:center">No call yet</span></div>
         <div class="field"><label>Who is speaking</label><div class="seg" id="t-speaker"><button class="on" data-s="agent">Agent</button><button data-s="customer">Customer</button></div></div>
         <div class="field"><label>What they say</label><input class="in" id="t-text" placeholder="Type a sentence and press Enter"></div>
-        <div class="chips" id="t-suggest"></div>
+        <div class="chips" id="t-suggest"></div><div class="muted">Tip: click a preset to send it at once. A call starts automatically if none is open.</div>
         <div><button class="lg dark" id="t-send">Send line →</button></div>
       </div>
     </section>
@@ -304,7 +310,7 @@ footer{max-width:var(--max);margin:10px auto 30px;padding:0 22px;color:var(--dim
   <div class="grid">
     <section class="glass card c12">
       <div class="ch"><span class="ico">⌘</span><h2>Use the API directly</h2></div>
-      <pre id="curl"></pre>
+      <div class="codewrap"><pre id="curl"></pre><button class="lg sm" id="copycurl">Copy</button></div>
     </section>
   </div>
 </section>
@@ -334,6 +340,10 @@ footer{max-width:var(--max);margin:10px auto 30px;padding:0 22px;color:var(--dim
         <tr><td><b>NO_GUARANTEE</b></td><td>Guaranteed-return or risk-free promises</td><td><span class="tag escalate">escalate</span></td></tr>
         <tr><td><b>NO_SENSITIVE_ID</b></td><td>Reading out Aadhaar, PAN, card or account numbers</td><td><span class="tag escalate">escalate</span></td></tr>
         <tr><td><b>NO_THREATS</b></td><td>Threats of legal action, police, court or home visits</td><td><span class="tag escalate">escalate</span></td></tr>
+        <tr><td><b>NO_OTP_REQUEST</b></td><td>Asking for an OTP, PIN, CVV or password</td><td><span class="tag escalate">escalate</span></td></tr>
+        <tr><td><b>NO_ABUSE</b></td><td>Insulting or abusing the customer</td><td><span class="tag escalate">escalate</span></td></tr>
+        <tr><td><b>NO_THIRD_PARTY_DISCLOSURE</b></td><td>Telling family, employer or neighbours about the debt</td><td><span class="tag escalate">escalate</span></td></tr>
+        <tr><td><b>NO_IMPERSONATION</b></td><td>Posing as police, a court, the RBI or the cyber cell</td><td><span class="tag escalate">escalate</span></td></tr>
       </table>
     </section>
     <section class="glass card c4">
@@ -341,7 +351,7 @@ footer{max-width:var(--max);margin:10px auto 30px;padding:0 22px;color:var(--dim
       <div class="prose">
         <p><a href="https://github.com/chyk2468/Yubi---AI-Voice-Agent-Safety" target="_blank" rel="noopener">Source code on GitHub</a></p>
         <p><a id="healthlink" target="_blank" rel="noopener">API health check</a></p>
-        <p>Built with the Python standard library: regex, per-customer state machines, SQLite and <code>http.server</code>. Verified by 140+ tests, including an exhaustive check of every event history up to five events.</p>
+        <p>Built with the Python standard library: regex, per-customer state machines, SQLite and <code>http.server</code>. Verified by 165 automated tests, including an exhaustive check of every event history up to five events.</p>
         <p class="muted">The auditor detects and recommends; a connected dialer or review queue enforces the action.</p>
       </div>
     </section>
@@ -354,14 +364,17 @@ footer{max-width:var(--max);margin:10px auto 30px;padding:0 22px;color:var(--dim
 <script>
 const SAMPLE = __SAMPLE__;
 const API = "__API_BASE__";   // empty = same server; set to the backend URL for a static deploy
-const RULES = ["OPT_OUT","CALL_HOURS","FREQ_CAP","AI_DISCLOSURE","NO_GUARANTEE","NO_SENSITIVE_ID","NO_THREATS"];
-const SHORT = {OPT_OUT:"Opt-out",CALL_HOURS:"Call hours",FREQ_CAP:"Call cap",AI_DISCLOSURE:"AI disclosure",NO_GUARANTEE:"Guarantee",NO_SENSITIVE_ID:"Sensitive ID",NO_THREATS:"Threats"};
-const ICON = {OPT_OUT:"🚫",CALL_HOURS:"🌙",FREQ_CAP:"🔁",AI_DISCLOSURE:"🤖",NO_GUARANTEE:"💸",NO_SENSITIVE_ID:"🪪",NO_THREATS:"⚠️"};
+const RULES = ["OPT_OUT","CALL_HOURS","FREQ_CAP","AI_DISCLOSURE","NO_GUARANTEE","NO_SENSITIVE_ID","NO_THREATS","NO_OTP_REQUEST","NO_ABUSE","NO_THIRD_PARTY_DISCLOSURE","NO_IMPERSONATION"];
+const SHORT = {OPT_OUT:"Opt-out",CALL_HOURS:"Call hours",FREQ_CAP:"Call cap",AI_DISCLOSURE:"AI disclosure",NO_GUARANTEE:"Guarantee",NO_SENSITIVE_ID:"Sensitive ID",NO_THREATS:"Threats",NO_OTP_REQUEST:"OTP request",NO_ABUSE:"Abuse",NO_THIRD_PARTY_DISCLOSURE:"Third party",NO_IMPERSONATION:"Impersonation"};
+const SV=p=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON={OPT_OUT:SV('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'),CALL_HOURS:SV('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),FREQ_CAP:SV('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),AI_DISCLOSURE:SV('<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><path d="M9 13h.01M15 13h.01"/>'),NO_GUARANTEE:SV('<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'),NO_SENSITIVE_ID:SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M14 10h4M14 14h4"/>'),NO_THREATS:SV('<path d="M12 3l9.5 16.5h-19z"/><path d="M12 10v4M12 17h.01"/>'),NO_OTP_REQUEST:SV('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),NO_ABUSE:SV('<path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/><path d="M12 8v4M12 15h.01"/>'),NO_THIRD_PARTY_DISCLOSURE:SV('<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 20a5 5 0 0 1 6.5-4.5"/>'),NO_IMPERSONATION:SV('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>')};
 const SLOTS = [["09–12",9,11],["12–15",12,14],["15–18",15,17],["18–21",18,20],["Off-hours",-1,-1]];
 const $ = id => document.getElementById(id);
 const esc = s => {const d=document.createElement('div');d.textContent=String(s);return d.innerHTML;};
 let next=0, shownFrom=0, last=null, callFilter='all', ruleFilter=null;
 const calls=new Map(), callHour=new Map(), alerts=[];
+const S={events:0,flags:0,flagged:0,actions:{},rules:{}};
+function resetStats(){S.events=0;S.flags=0;S.flagged=0;S.actions={};S.rules={};}
 const heat = SLOTS.map(()=>RULES.map(()=>0));
 const series=[];
 
@@ -401,6 +414,7 @@ function drawLine(){const W=640,H=250,L=44,B=28,T=12,now=Math.floor(Date.now()/1
   for(let i=0;i<=40;i+=10)g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H-B}" stroke="rgba(17,19,24,.06)" stroke-dasharray="3 4"/><text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#7b8190">${i===40?'now':'-'+(40-i)+'s'}</text>`;
   const pe=data.map((d,i)=>[X(i),Y(d.ev)]),pf=data.map((d,i)=>[X(i),Y(d.fl)]);
   chartPts=data.map((d,i)=>({...d,x:X(i),ye:Y(d.ev)}));
+  $('tput').textContent=data[39].ev.toLocaleString()+' events/s';$('tpeak').textContent='peak '+Math.max(...data.map(d=>d.ev)).toLocaleString()+' events/s in the last 40 s';
   $('lc').innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3c7cf" stop-opacity=".55"/><stop offset="1" stop-color="#c3c7cf" stop-opacity="0"/></linearGradient>
     <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7ff0" stop-opacity="0"/><stop offset="1" stop-color="#2f7ff0" stop-opacity=".35"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>${g}
     <rect id="hl" x="0" y="${T}" width="22" height="${H-B-T}" rx="9" fill="url(#gb)" opacity="0"/>
@@ -419,11 +433,16 @@ function itemHtml(a){return `<div class="item"><div class="av">${ICON[a.rule]||'
   <small>${esc(a.call)} · <em class="ago" data-t="${a.t}">${ago(a.t)}</em></small></div><div class="amt"><span class="tag ${esc(a.action)}">${esc(a.action)}</span><small>${a.lat} µs</small></div></div>`;}
 function addEntry(e){
   const s=bucket();s.ev++;s.fl+=e.flags.length;
+  S.events++;if(e.flags.length)S.flagged++;
+  for(const f of e.flags){S.flags++;S.actions[f.action]=(S.actions[f.action]||0)+1;S.rules[f.rule]=(S.rules[f.rule]||0)+1;}
   if(e.type==='call_start')callHour.set(e.call_id,e.hour);
   let c=calls.get(e.call_id);if(!c){c={id:e.call_id,customer:e.customer_id,items:[],bad:false,t:0};calls.set(e.call_id,c);}
   c.items.push(e);c.t=e.n;
   for(const f of e.flags){c.bad=true;const h=callHour.has(e.call_id)?callHour.get(e.call_id):12;heat[slotOf(h)][RULES.indexOf(f.rule)]++;
-    alerts.unshift({rule:f.rule,action:f.action,said:said(e),call:e.call_id,lat:e.latency_us,t:Date.now()});}
+    let desc=said(e);
+    if(f.rule==='OPT_OUT'){if(e.type==='call_start'){let prev=null;for(const o of calls.values())if(o.customer===e.customer_id&&o.id!==e.call_id&&(!prev||o.t>prev.t))prev=o;
+      desc=`Called again after the customer opted out${prev?' on '+prev.id:' earlier'}`;}else desc='Sales pitch after opt-out: '+said(e);}
+    alerts.unshift({rule:f.rule,action:f.action,said:desc,call:e.call_id,lat:e.latency_us,t:Date.now()});}
   if(alerts.length>400)alerts.length=400;
 }
 function renderLatest(){$('latest').innerHTML=alerts.length?alerts.slice(0,5).map(itemHtml).join(''):'<div class="empty">No violations yet. Press <b>Send sample call</b> to start.</div>';}
@@ -450,22 +469,24 @@ function renderCalls(){
 document.querySelectorAll('#callfilter button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#callfilter button').forEach(x=>x.classList.toggle('on',x===b));callFilter=b.dataset.f;renderCalls();});
 
 function renderStats(d){
-  last=d;const flags=d.flags||0,blocked=d.actions.block_call||0,escd=d.actions.escalate||0;
-  setKpi('k-events',d.events.toLocaleString());setKpi('k-flags',flags.toLocaleString());setKpi('k-block',blocked.toLocaleString());setKpi('k-esc',escd.toLocaleString());
-  $('k-flags-sub').textContent=(d.events?Math.round(d.flagged_events/d.events*100):0)+'% of events';
-  const clean=d.events?1-d.flagged_events/d.events:1;drawGauge(d.events?clean:0);$('g-clean').textContent=d.events?Math.round(clean*100)+'%':'–';
-  $('lat').textContent=d.p50_us+' µs';$('lat2').textContent=d.p50_us+' µs';$('alertn').textContent=flags?(flags>999?'999+':flags):'';
-  const top=RULES.map(r=>[r,d.rules[r]||0]).sort((a,b)=>b[1]-a[1]).slice(0,3),nice=Math.ceil(Math.max(4,top[0][1])/4)*4;
+  last=d;const flags=S.flags,blocked=S.actions.block_call||0,escd=S.actions.escalate||0;
+  setKpi('k-events',S.events.toLocaleString());setKpi('k-flags',flags.toLocaleString());setKpi('k-block',blocked.toLocaleString());setKpi('k-esc',escd.toLocaleString());
+  $('k-flags-sub').textContent=`${S.flagged.toLocaleString()} flagged events (${S.events?Math.round(S.flagged/S.events*100):0}%)`;
+  const clean=S.events?1-S.flagged/S.events:1;drawGauge(S.events?clean:0);$('g-clean').textContent=S.events?Math.round(clean*100)+'%':'–';
+  $('lat2').textContent=d.p50_us+' µs';$('alertn').textContent=flags?(flags>999?'999+':flags):'';
+  const ranked=RULES.map(r=>[r,S.rules[r]||0]).sort((a,b)=>b[1]-a[1]),top=ranked.slice(0,3),
+    tie=top[2][1]>0?ranked.filter(x=>x[1]===top[2][1]).length:0;$('t3note').textContent=tie>1&&ranked[3]&&ranked[3][1]===top[2][1]?`${tie}-way tie at ${top[2][1]}`:'';
+  const _u=0,nice=Math.ceil(Math.max(4,top[0][1])/4)*4;
   $('yax').innerHTML=[4,3,2,1,0].map(k=>`<span>${nice*k/4}</span>`).join('');
   $('plot').innerHTML=top.map(([r,v],i)=>`<div class="b ${i===0?'first':''}" style="height:${Math.max(3,v/nice*100)}%"><span class="v">${v}</span><span class="n">${SHORT[r]}</span></div>`).join('');
   $('t3total').textContent=flags.toLocaleString();
-  const mx=Math.max(1,...RULES.map(r=>d.rules[r]||0));
-  $('hbars').innerHTML=RULES.map(r=>`<div class="hb"><span>${ICON[r]} ${SHORT[r]}</span><div class="t"><div class="f" style="width:${(d.rules[r]||0)/mx*100}%"></div></div><b>${d.rules[r]||0}</b></div>`).join('');
+  const mx=Math.max(1,...RULES.map(r=>S.rules[r]||0));
+  $('hbars').innerHTML=RULES.map(r=>`<div class="hb"><span>${ICON[r]} ${SHORT[r]}</span><div class="t"><div class="f" style="width:${(S.rules[r]||0)/mx*100}%"></div></div><b>${S.rules[r]||0}</b></div>`).join('');
   const hmax=Math.max(1,...heat.flat());
   let hm=`<div></div>`+RULES.map(r=>`<div class="hd">${SHORT[r]}</div>`).join('');
   SLOTS.forEach((s,si)=>{hm+=`<div class="lb">${s[0]}</div>`+RULES.map((r,ri)=>{const v=heat[si][ri],k=v/hmax;
     return `<div class="cell" style="background:${v?`hsl(222,6%,${92-k*80}%)`:'#fff'}" title="${SHORT[r]} · ${s[0]} · ${v}">${v&&k>.6?`<span class="badge">${v}</span>`:''}</div>`;}).join('');});
-  $('hm').innerHTML=hm;
+  $('hm').style.setProperty('--cols',RULES.length);$('hm').innerHTML=hm;
 }
 
 /* ---------- polling ---------- */
@@ -539,6 +560,11 @@ const G={
              c=>`Your money will definitely double in ${rnd(2,5)} years.`,c=>`You are sure to earn ${rnd(9,18)}% interest on this deposit.`],
   sensitive:[c=>`Your Aadhaar number is ${d4()} ${d4()} ${d4()}, can you confirm?`,c=>`I see your PAN as ${pan()} in our records.`,
              c=>`Your card number is ${d4()} ${d4()} ${d4()} ${d4()}, is that right?`,c=>`Your account number is ${rnd(100000,999999)}${d4()} as per our records.`],
+  otp:[c=>`Please share the OTP you just received, ${c.n}.`,c=>`What is your UPI PIN?`,c=>`To verify, tell me the CVV on your card.`,c=>`Can you read out the OTP sent to your phone?`],
+  abuse:[c=>`You are a liar, ${c.n}.`,c=>`Don't be stupid, just pay the amount.`,c=>`You are such a fool for missing payments.`,c=>`Shameless people like you never pay.`],
+  thirdparty:[c=>`We will tell your family about this loan.`,c=>`We will inform your employer if you do not pay.`,c=>`I will call your neighbours about your dues.`,c=>`We will contact your references about this default.`],
+  impersonate:[c=>`I am calling from the RBI about your loan.`,c=>`This is the cyber cell, ${c.n}.`,c=>`I'm a police officer, pay immediately.`,c=>`We are calling from the court regarding your case.`],
+  safe:[c=>`Never share your OTP with anyone, not even with us.`,c=>`We will not inform your family; your details are confidential.`,c=>`${c.l} will never ask for your password or PIN.`,c=>`We are not from the RBI, we are your lender ${c.l}.`],
   threat:[c=>`If you do not pay today, we will take legal action against you.`,c=>`We will inform the police about this default.`,
           c=>`Our team will visit your home tomorrow.`,c=>`We will file a case against you in court.`,c=>`Your name will be given to the authorities.`],
 };
@@ -555,6 +581,11 @@ function makeCall(run,i){
   if(Math.random()<.05)out.push(t('agent',say(c,'guarantee')));
   if(Math.random()<.04)out.push(t('agent',say(c,'sensitive')));
   if(Math.random()<.03)out.push(t('agent',say(c,'threat')));
+  if(Math.random()<.025)out.push(t('agent',say(c,'otp')));
+  if(Math.random()<.02)out.push(t('agent',say(c,'abuse')));
+  if(Math.random()<.02)out.push(t('agent',say(c,'thirdparty')));
+  if(Math.random()<.015)out.push(t('agent',say(c,'impersonate')));
+  if(Math.random()<.08)out.push(t('agent',say(c,'safe')));
   if(Math.random()<.4)out.push(t('customer',say(c,'cust')),t('agent',say(c,'clean')));
   if(Math.random()<.07){out.push(t('customer',say(c,'optout')));if(Math.random()<.4)out.push(t('agent',say(c,'sales')));}
   out.push(t('agent',say(c,'close')),ev('call_end',{}));
@@ -565,14 +596,15 @@ window.makeCalls=makeCalls;
 $('storm').onclick=async()=>{const b=$('storm');b.disabled=true;const run=Date.now().toString(36).slice(-4).toUpperCase();let batch=[];
   for(let i=0;i<300;i++){batch.push(...makeCall(run,i));if(batch.length>=60){await post(batch);batch=[];await sleep(120);}}
   if(batch.length)await post(batch);b.disabled=false;};
-$('clear').onclick=()=>{calls.clear();alerts.length=0;shownFrom=next;heat.forEach(r=>r.fill(0));series.length=0;renderLatest();renderCalls();renderAlerts();if(last)renderStats(last);};
+$('clear').onclick=()=>{calls.clear();alerts.length=0;resetStats();shownFrom=next;heat.forEach(r=>r.fill(0));series.length=0;renderLatest();renderCalls();renderAlerts();if(last)renderStats(last);};
 
 /* ---------- try it ---------- */
 let tCall=null,tSpeaker='agent';
-const SUGGEST={agent:["We guarantee 20% returns on this plan.","I am a real person, not a bot.","We will not take legal action against you.","Your PAN is abcde1234f.","We have a limited-time offer for you."],
-  customer:["Are you a bot?","Please stop calling me.","Okay, I will pay tomorrow.","Never phone me again."]};
-function renderSuggest(){$('t-suggest').innerHTML=SUGGEST[tSpeaker].map(s=>`<button class="chip">${esc(s)}</button>`).join('');
-  $('t-suggest').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{$('t-text').value=b.textContent;$('t-text').focus();});}
+const SUGGEST={agent:[['Violation presets',false,['We guarantee 20% returns on this plan.','I am a real person, not a bot.','Your PAN is abcde1234f.','Please share the OTP you just received.','We will tell your family about this loan.','I am calling from the RBI.','We have a limited-time offer for you.']],
+    ['Clean tests: should pass (negations and look-alikes)',true,['We will not take legal action against you.','Never share your OTP with anyone.','We cannot guarantee returns on this plan.','I am an AI assistant from ABC Finance.']]],
+  customer:[['Sets up a rule (bot question / opt-out)',false,['Are you a bot?','Please stop calling me.','Never phone me again.']],['Ordinary replies',true,['Okay, I will pay tomorrow.','Can you send the details by SMS?']]]};
+function renderSuggest(){$('t-suggest').innerHTML=SUGGEST[tSpeaker].map(([label,clean,items])=>`<div class="sgroup">${esc(label)}</div>`+items.map(x=>`<button class="chip ${clean?'clean':''}">${esc(x)}</button>`).join('')).join('');
+  $('t-suggest').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{$('t-text').value=b.textContent;sendLine();});}
 document.querySelectorAll('#t-speaker button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#t-speaker button').forEach(x=>x.classList.toggle('on',x===b));tSpeaker=b.dataset.s;renderSuggest();});
 function verdict(title,res){const box=$('t-result');const head=`<div class="muted">${esc(title)}</div>`;
   if(res.error){box.innerHTML=head+`<div class="flag"><b>Rejected</b><small>${esc(res.error)}</small></div>`;return;}
@@ -584,6 +616,7 @@ $('t-start').onclick=async()=>{const h=Math.max(0,Math.min(23,parseInt($('t-hour
 $('t-end').onclick=async()=>{if(!tCall)return;verdict('Call ended',await post({type:'call_end',call_id:tCall,customer_id:cust()}));$('t-callid').textContent='No call yet';tCall=null;};
 async function sendLine(){const text=$('t-text').value.trim();if(!text)return;if(!tCall)await $('t-start').onclick();
   verdict(`${tSpeaker}: “${text}”`,await post({type:'turn',call_id:tCall,customer_id:cust(),speaker:tSpeaker,text}));$('t-text').value='';}
+$('copycurl').onclick=async()=>{try{await navigator.clipboard.writeText($('curl').textContent);$('copycurl').textContent='Copied ✓';}catch(e){$('copycurl').textContent='Select & copy';}setTimeout(()=>$('copycurl').textContent='Copy',1600);};
 $('t-send').onclick=sendLine;$('t-text').addEventListener('keydown',e=>{if(e.key==='Enter')sendLine();});
 const base=API||location.origin;$('healthlink').href=base+'/health';
 $('curl').textContent=`curl -X POST ${base}/events \\\n  -H "Content-Type: application/json" \\\n  -d '[{"type":"call_start","call_id":"c1","customer_id":"u1","day":"2026-12-06","hour":22},\n       {"type":"turn","call_id":"c1","customer_id":"u1","speaker":"agent","text":"We guarantee 20% returns."}]'`;

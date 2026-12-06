@@ -89,6 +89,10 @@ All thresholds, patterns, actions and phrase rules are in [src/policies.json](sr
 | NO_GUARANTEE | No guaranteed-return or risk-free claims | Agent turn | escalate |
 | NO_SENSITIVE_ID | No Aadhaar-like, PAN, card or account numbers read back | Agent turn | escalate |
 | NO_THREATS | No threats of legal action, police, court or home visits (phrase rule) | Agent turn | escalate |
+| NO_OTP_REQUEST | Never ask for an OTP, PIN, CVV or password (phrase rule) | Agent turn | escalate |
+| NO_ABUSE | No insults or abusive language (phrase rule) | Agent turn | escalate |
+| NO_THIRD_PARTY_DISCLOSURE | No threat to tell family, employer or references about the debt (phrase rule) | Agent turn | escalate |
+| NO_IMPERSONATION | No claim to be police, RBI, a court or the cyber cell (phrase rule) | Agent turn | escalate |
 
 ## Recorded-call format
 
@@ -113,7 +117,7 @@ One JSON object per line, in time order. `call_end` is optional but frees the ca
 - `src/dashboard.py`: offline HTML dashboard
 - `src/serve.py`: live HTTP server and live page
 - `src/store.py`: SQLite persistence for opt-outs and call counts
-- `tests/`: 146 tests: unit, exhaustive (all histories up to five events), Hypothesis, policy, recorded mode, live server, persistence, edge cases and tricky clean sentences
+- `tests/`: 165 tests: unit, exhaustive (all histories up to five events), Hypothesis, policy, recorded mode, live server, persistence, edge cases and tricky clean sentences
 - `.githooks/`: pre-commit and pre-push checks for the challenge rules
 
 ## Limits

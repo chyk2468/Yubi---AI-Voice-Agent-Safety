@@ -34,8 +34,9 @@ ATOMS = (
     ("turn", "agent", A_SENSITIVE),
     ("turn", "customer", C_OPTOUT),
     ("turn", "customer", C_BOT_QUESTION),
-    # one representative per policy phrase rule (e.g. NO_THREATS)
-    *(("turn", "agent", bit) for bit in PHRASE_RULE_BITS.values()),
+    # Phrase rules are stateless and share one code path (tag bit == rule bit), so one
+    # representative keeps the bound at 111,111 histories; test_new_rules covers each rule.
+    ("turn", "agent", next(iter(PHRASE_RULE_BITS.values()))),
 )
 MAX_LENGTH = 5
 

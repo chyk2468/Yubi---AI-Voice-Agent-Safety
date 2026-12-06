@@ -18,6 +18,10 @@ def test_sample_recording_flags_exactly_the_planted_violations():
         "NO_GUARANTEE": 0,
         "NO_SENSITIVE_ID": 1,  # Aadhaar read back
         "NO_THREATS": 1,       # legal action threat
+        "NO_OTP_REQUEST": 0,
+        "NO_ABUSE": 0,
+        "NO_THIRD_PARTY_DISCLOSURE": 0,
+        "NO_IMPERSONATION": 0,
     }
 
 

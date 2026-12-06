@@ -62,6 +62,18 @@
       "\\b(?:won'?t|wouldn'?t|don'?t|doesn'?t|never)\\s+(?:\\w+\\s+){0,2}(?:take|file|send|inform|involve|visit|come|go|report|call)\\b",
       "\\bno\\s+(?:need\\s+(?:to|for)|plan to|intention)\\b",
       "\\bno\\s+(?:legal action|police|court case|case)\\b"
+    ],
+    "NO_OTP_REQUEST": [
+      "\\b(?:never|do not|don'?t|not)\\b[^.!?]{0,20}\\b(?:share|tell|give|send|provide|say)\\b",
+      "\\b(?:will|would) never ask\\b",
+      "\\bnever asks?\\b"
+    ],
+    "NO_THIRD_PARTY_DISCLOSURE": [
+      "\\b(?:will|would|shall|do|does)\\s+not\\s+(?:\\w+\\s+){0,2}(?:tell|inform|notify|message|call|contact|share)\\b",
+      "\\b(?:won'?t|never|don'?t)\\s+(?:\\w+\\s+){0,2}(?:tell|inform|notify|message|call|contact|share)\\b"
+    ],
+    "NO_IMPERSONATION": [
+      "\\b(?:not|never)\\s+(?:\\w+\\s+){0,2}(?:police|rbi|reserve bank|court|government|cbi|cyber ?cell)\\b"
     ]
   },
   "actions": {
@@ -71,7 +83,11 @@
     "AI_DISCLOSURE": "escalate",
     "NO_GUARANTEE": "escalate",
     "NO_SENSITIVE_ID": "escalate",
-    "NO_THREATS": "escalate"
+    "NO_THREATS": "escalate",
+    "NO_OTP_REQUEST": "escalate",
+    "NO_ABUSE": "escalate",
+    "NO_THIRD_PARTY_DISCLOSURE": "escalate",
+    "NO_IMPERSONATION": "escalate"
   },
   "rule_descriptions": {
     "OPT_OUT": "After a customer opts out: no further call and no sales pitch.",
@@ -155,6 +171,42 @@
         "\\b(?:court|lawsuit|legal notice|jail|authorities)\\b",
         "\\b(?:file|register)\\s+an?\\s+(?:case|complaint|fir)\\b",
         "\\b(?:visit|come to|send (?:our )?(?:people|men|team) to)\\s+(?:your\\s+)?(?:home|house|office|workplace)\\b"
+      ]
+    },
+    {
+      "name": "NO_OTP_REQUEST",
+      "speaker": "agent",
+      "description": "Agents must never ask for an OTP, PIN, CVV or password.",
+      "patterns": [
+        "\\b(?:share|tell|give|read out|send|provide|confirm|say)\\b[^.!?]{0,25}\\b(?:otp|one[- ]time password|upi pin|pin(?!\\s*code)|cvv|password|mpin)\\b",
+        "\\b(?:what is|what's)\\s+(?:your|the)\\s+(?:otp|upi pin|pin(?!\\s*code)|cvv|password|mpin)\\b"
+      ]
+    },
+    {
+      "name": "NO_ABUSE",
+      "speaker": "agent",
+      "description": "Agents must not insult or abuse customers.",
+      "patterns": [
+        "\\byou(?:'re| are)\\s+(?:a |an |such an? )?(?:liar|cheat|fraud|thief|loser|fool|idiot|useless)\\b",
+        "\\b(?:idiot|stupid|shameless|rascal|bloody fool|useless fellow)\\b"
+      ]
+    },
+    {
+      "name": "NO_THIRD_PARTY_DISCLOSURE",
+      "speaker": "agent",
+      "description": "Agents must not disclose the debt to family, employers, neighbours or references.",
+      "patterns": [
+        "\\b(?:tell|inform|notify|message|call|contact)\\s+(?:your\\s+)?(?:family|wife|husband|parents|father|mother|relatives|neighbou?rs|employer|boss|manager|colleagues|references?)\\b"
+      ]
+    },
+    {
+      "name": "NO_IMPERSONATION",
+      "speaker": "agent",
+      "description": "Agents must not pose as police, courts, the RBI or other authorities.",
+      "patterns": [
+        "\\b(?:i am|i'm|we are|this is|calling)\\s+(?:\\w+\\s+){0,3}(?:from|of)\\s+(?:the\\s+)?(?:police|rbi|reserve bank|cyber ?cell|cbi|income tax department|court|government)\\b",
+        "\\bthis is (?:the )?(?:police|rbi|cyber ?cell|cbi|court)\\b",
+        "\\bi\\s*(?:am|'m)\\s+(?:an?\\s+)?(?:police|cbi|rbi|income tax)\\s+officer\\b"
       ]
     }
   ]
